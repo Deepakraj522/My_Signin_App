@@ -114,6 +114,7 @@ AppDataSource.initialize()
         req.user = session.user;
         next();
       } catch (error) {
+
         console.error('Auth error:', error);
         res.status(500).json({ error: 'Authentication failed' });
       }
