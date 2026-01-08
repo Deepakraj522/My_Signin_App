@@ -50,12 +50,15 @@ export default function Profile() {
 
       // Validate SSO token to get cookie for this domain
       try {
-        await axios.post(`${getApiBaseUrl()}/api/sso/validate`, { ssoToken });
+        const response = await axios.post(`${getApiBaseUrl()}/api/sso/validate`, { ssoToken });
+        if (response.data.success) {
+          // SSO successful - clear the flag
+          sessionStorage.removeItem('sso_attempted');
+        }
       } catch (error) {
         console.error('SSO validation failed:', error);
-        // SSO failed - redirect to login with clean URL
-        redirectToLogin();
-        return;
+        // Mark that SSO was attempted and failed
+        sessionStorage.setItem('sso_attempted', 'true');
       }
     }
 
@@ -65,6 +68,15 @@ export default function Profile() {
   };
 
   const redirectToLogin = () => {
+    // Check if we already attempted SSO to prevent infinite loop
+    if (sessionStorage.getItem('sso_attempted')) {
+      // Already tried SSO, show error instead of redirecting
+      setIsCheckingAuth(false);
+      sessionStorage.removeItem('sso_attempted');
+      alert('Authentication failed. Please login on deepak-1.com first.');
+      return;
+    }
+
     localStorage.removeItem("username");
     // Use clean URL (without query params) to avoid redirect loops
     const cleanUrl = `${window.location.origin}/profile`;
@@ -77,6 +89,8 @@ export default function Profile() {
       const response = await axios.get(`${getApiBaseUrl()}/api/profile`);
       setUser(response.data.user);
       localStorage.setItem("username", response.data.user.username);
+      // Clear SSO attempt flag on success
+      sessionStorage.removeItem('sso_attempted');
     } catch {
       // Not authenticated - redirect to login
       redirectToLogin();

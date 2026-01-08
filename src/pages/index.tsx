@@ -40,37 +40,43 @@ export default function Home() {
 
   const checkAuth = async (returnUrlParam: string | null) => {
     try {
-      const response = await axios.get(`${getApiBaseUrl()}/api/sso/check`);
+      const response = await axios.get(`${getApiBaseUrl()}/api/sso/check`, { timeout: 5000 });
       if (response.data.authenticated) {
         // Already logged in
         if (returnUrlParam) {
           // Generate SSO token and redirect back
           await redirectWithSSOToken(returnUrlParam);
+          return; // Don't set isCheckingAuth false, we're redirecting
         } else {
           // Go to profile on this domain
           window.location.href = '/profile';
+          return;
         }
-        return;
       }
     } catch (error) {
       console.error('Auth check error:', error);
     }
+    // Not authenticated or error - show login form
     setIsCheckingAuth(false);
   };
 
   const redirectWithSSOToken = async (targetUrl: string) => {
     try {
-      const response = await axios.post(`${getApiBaseUrl()}/api/sso/generate`);
+      const response = await axios.post(`${getApiBaseUrl()}/api/sso/generate`, {}, { timeout: 5000 });
       if (response.data.success) {
         // Parse URL and remove any existing ssoToken to avoid conflicts
         const url = new URL(targetUrl);
         url.search = ''; // Clear all query params
         url.searchParams.set('ssoToken', response.data.ssoToken);
         window.location.href = url.toString();
+      } else {
+        // Failed to generate token, show login form
+        setIsCheckingAuth(false);
       }
     } catch (error) {
       console.error('SSO token generation error:', error);
-      window.location.href = '/profile';
+      // Failed, show login form instead of redirecting to profile
+      setIsCheckingAuth(false);
     }
   };
 
