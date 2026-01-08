@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import axios from "axios";
 import styles from "@/styles/Profile.module.css";
-import { getApiBaseUrl } from "@/utils/api";
+import { getApiBaseUrl, getDeepak1Url } from "@/utils/api";
 
 axios.defaults.withCredentials = true;
 
@@ -30,13 +30,35 @@ export default function Profile() {
   const [isError, setIsError] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<"username" | "password">("username");
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   const usernameForm = useForm<UsernameForm>();
   const passwordForm = useForm<PasswordForm>();
 
   useEffect(() => {
-    fetchProfile();
+    initAuth();
   }, []);
+
+  const initAuth = async () => {
+    // Check for SSO token in URL (from cross-domain redirect)
+    const params = new URLSearchParams(window.location.search);
+    const ssoToken = params.get('ssoToken');
+
+    if (ssoToken) {
+      // Validate SSO token to get cookie for this domain
+      try {
+        await axios.post(`${getApiBaseUrl()}/api/sso/validate`, { ssoToken });
+        // Remove ssoToken from URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (error) {
+        console.error('SSO validation failed:', error);
+      }
+    }
+
+    // Try to fetch profile
+    await fetchProfile();
+    setIsCheckingAuth(false);
+  };
 
   const fetchProfile = async () => {
     try {
@@ -44,8 +66,10 @@ export default function Profile() {
       setUser(response.data.user);
       localStorage.setItem("username", response.data.user.username);
     } catch {
+      // Not authenticated - redirect to deepak-1.com for login
       localStorage.removeItem("username");
-      window.location.href = "/";
+      const returnUrl = encodeURIComponent(window.location.href);
+      window.location.href = getDeepak1Url(`/?returnUrl=${returnUrl}`);
     }
   };
 
@@ -130,7 +154,7 @@ export default function Profile() {
     window.location.href = "/";
   };
 
-  if (!user) {
+  if (isCheckingAuth || !user) {
     return (
       <div className={styles.loadingContainer}>
         <p>Loading...</p>

@@ -11,11 +11,10 @@ import { Session } from './entities/Session.js';
 
 const app = express();
 
-// Configuration
-const COOKIE_DOMAIN = '.deepak.com'; // Shared across all subdomains
+// Two separate domains (like google.com and youtube.com)
 const ALLOWED_ORIGINS = [
-  'http://deepak-1.deepak.com:3000',
-  'http://deepak-2.deepak.com:3001',
+  'http://deepak-1.com:3000',
+  'http://deepak-2.com:3001',
 ];
 
 // CORS configuration
@@ -29,6 +28,10 @@ app.use(cookieParser());
 
 const SALT_ROUNDS = 10;
 const SESSION_EXPIRY_HOURS = 24;
+const SSO_TOKEN_EXPIRY_SECONDS = 60;
+
+// SSO tokens store (one-time tokens for cross-domain auth)
+const ssoTokens = new Map<string, { sessionToken: string; expiresAt: Date }>();
 
 // Extend Express Request type
 declare global {
@@ -39,7 +42,7 @@ declare global {
   }
 }
 
-// Initialize database and start server
+// Initialize database
 AppDataSource.initialize()
   .then(() => {
     console.log('Database connected');
@@ -48,10 +51,9 @@ AppDataSource.initialize()
     const activityLogRepository = AppDataSource.getRepository(ActivityLog);
     const sessionRepository = AppDataSource.getRepository(Session);
 
-    // Generate session token
-    const generateSessionToken = (): string => {
-      return crypto.randomBytes(32).toString('hex');
-    };
+    // Generate tokens
+    const generateSessionToken = (): string => crypto.randomBytes(32).toString('hex');
+    const generateSSOToken = (): string => crypto.randomBytes(16).toString('hex');
 
     // Create session
     const createSession = async (user: User): Promise<string> => {
@@ -59,73 +61,49 @@ AppDataSource.initialize()
       const expiresAt = new Date();
       expiresAt.setHours(expiresAt.getHours() + SESSION_EXPIRY_HOURS);
 
-      const session = sessionRepository.create({
-        token,
-        user,
-        userId: user.id,
-        expiresAt,
-      });
+      const session = sessionRepository.create({ token, user, userId: user.id, expiresAt });
       await sessionRepository.save(session);
       return token;
     };
 
-    // Set session cookie (shared across subdomains)
+    // Set cookie (domain-specific, NOT shared)
     const setSessionCookie = (res: Response, token: string) => {
       res.cookie('sessionToken', token, {
         httpOnly: true,
         secure: false,
         sameSite: 'lax',
-        domain: COOKIE_DOMAIN,
         maxAge: SESSION_EXPIRY_HOURS * 60 * 60 * 1000,
       });
-    };
-
-    // Clear session cookie
-    const clearSessionCookie = (res: Response) => {
-      res.clearCookie('sessionToken', { domain: COOKIE_DOMAIN });
     };
 
     // Auth middleware
     const authMiddleware = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       const token = req.cookies.sessionToken;
-
       if (!token) {
         res.status(401).json({ error: 'Not authenticated' });
         return;
       }
 
       try {
-        const session = await sessionRepository.findOne({
-          where: { token },
-          relations: ['user'],
-        });
-
-        if (!session) {
-          res.status(401).json({ error: 'Invalid session' });
+        const session = await sessionRepository.findOne({ where: { token }, relations: ['user'] });
+        if (!session || session.expiresAt < new Date()) {
+          if (session) await sessionRepository.remove(session);
+          res.status(401).json({ error: 'Session invalid or expired' });
           return;
         }
-
-        if (session.expiresAt < new Date()) {
-          await sessionRepository.remove(session);
-          res.status(401).json({ error: 'Session expired' });
-          return;
-        }
-
         req.user = session.user;
         next();
       } catch (error) {
-
         console.error('Auth error:', error);
         res.status(500).json({ error: 'Authentication failed' });
       }
     };
 
-    // ==================== ROUTES ====================
+    // ==================== AUTH ROUTES ====================
 
     // Signup
     app.post('/api/signup', async (req: Request, res: Response) => {
       const { username, password } = req.body;
-
       if (!username || !password) {
         res.status(400).json({ error: 'Username and password are required' });
         return;
@@ -158,13 +136,7 @@ AppDataSource.initialize()
 
       try {
         const user = await userRepository.findOne({ where: { username } });
-        if (!user) {
-          res.status(401).json({ error: 'Invalid credentials' });
-          return;
-        }
-
-        const passwordMatch = await bcrypt.compare(password, user.password);
-        if (!passwordMatch) {
+        if (!user || !(await bcrypt.compare(password, user.password))) {
           res.status(401).json({ error: 'Invalid credentials' });
           return;
         }
@@ -177,7 +149,6 @@ AppDataSource.initialize()
         const activityLog = activityLogRepository.create({ username, actionType: 'SIGNIN' });
         await activityLogRepository.save(activityLog);
 
-        // Set shared cookie
         setSessionCookie(res, token);
 
         res.status(200).json({
@@ -193,16 +164,101 @@ AppDataSource.initialize()
     // Logout
     app.post('/api/logout', authMiddleware, async (req: Request, res: Response) => {
       const token = req.cookies.sessionToken;
-
       try {
         await sessionRepository.delete({ token });
-        clearSessionCookie(res);
+        res.clearCookie('sessionToken');
         res.status(200).json({ success: true, message: 'Logged out successfully' });
       } catch (error) {
         console.error('Logout error:', error);
         res.status(500).json({ error: 'Logout failed' });
       }
     });
+
+    // ==================== SSO ROUTES ====================
+
+    // Check if user is authenticated on this domain
+    app.get('/api/sso/check', async (req: Request, res: Response) => {
+      const token = req.cookies.sessionToken;
+      if (!token) {
+        res.status(200).json({ authenticated: false });
+        return;
+      }
+
+      try {
+        const session = await sessionRepository.findOne({ where: { token }, relations: ['user'] });
+        if (session && session.expiresAt >= new Date()) {
+          res.status(200).json({
+            authenticated: true,
+            user: { id: session.user.id, username: session.user.username },
+          });
+        } else {
+          res.status(200).json({ authenticated: false });
+        }
+      } catch {
+        res.status(200).json({ authenticated: false });
+      }
+    });
+
+    // Generate SSO token (called from domain where user is logged in)
+    app.post('/api/sso/generate', authMiddleware, async (req: Request, res: Response) => {
+      const sessionToken = req.cookies.sessionToken;
+      const ssoToken = generateSSOToken();
+
+      const expiresAt = new Date();
+      expiresAt.setSeconds(expiresAt.getSeconds() + SSO_TOKEN_EXPIRY_SECONDS);
+
+      ssoTokens.set(ssoToken, { sessionToken, expiresAt });
+
+      // Cleanup expired tokens
+      for (const [token, data] of ssoTokens.entries()) {
+        if (data.expiresAt < new Date()) ssoTokens.delete(token);
+      }
+
+      res.status(200).json({ success: true, ssoToken });
+    });
+
+    // Validate SSO token and set cookie for this domain
+    app.post('/api/sso/validate', async (req: Request, res: Response) => {
+      const { ssoToken } = req.body;
+      if (!ssoToken) {
+        res.status(400).json({ error: 'SSO token required' });
+        return;
+      }
+
+      const tokenData = ssoTokens.get(ssoToken);
+      if (!tokenData || tokenData.expiresAt < new Date()) {
+        ssoTokens.delete(ssoToken);
+        res.status(401).json({ error: 'Invalid or expired SSO token' });
+        return;
+      }
+
+      ssoTokens.delete(ssoToken); // One-time use
+
+      try {
+        const session = await sessionRepository.findOne({
+          where: { token: tokenData.sessionToken },
+          relations: ['user'],
+        });
+
+        if (!session || session.expiresAt < new Date()) {
+          res.status(401).json({ error: 'Session no longer valid' });
+          return;
+        }
+
+        // Set cookie for THIS domain
+        setSessionCookie(res, tokenData.sessionToken);
+
+        res.status(200).json({
+          success: true,
+          user: { id: session.user.id, username: session.user.username },
+        });
+      } catch (error) {
+        console.error('SSO validate error:', error);
+        res.status(500).json({ error: 'SSO validation failed' });
+      }
+    });
+
+    // ==================== PROFILE ROUTES ====================
 
     // Get profile
     app.get('/api/profile', authMiddleware, async (req: Request, res: Response) => {
@@ -234,7 +290,6 @@ AppDataSource.initialize()
     // Update username
     app.put('/api/profile/username', authMiddleware, async (req: Request, res: Response) => {
       const { newUsername } = req.body;
-
       if (!newUsername) {
         res.status(400).json({ error: 'New username is required' });
         return;
@@ -251,10 +306,7 @@ AppDataSource.initialize()
         req.user!.username = newUsername;
         await userRepository.save(req.user!);
 
-        await activityLogRepository.update(
-          { username: oldUsername },
-          { username: newUsername }
-        );
+        await activityLogRepository.update({ username: oldUsername }, { username: newUsername });
 
         res.status(200).json({ success: true, message: 'Username updated successfully' });
       } catch (error) {
@@ -266,7 +318,6 @@ AppDataSource.initialize()
     // Update password
     app.put('/api/profile/password', authMiddleware, async (req: Request, res: Response) => {
       const { currentPassword, newPassword } = req.body;
-
       if (!currentPassword || !newPassword) {
         res.status(400).json({ error: 'Current and new password are required' });
         return;
@@ -279,14 +330,12 @@ AppDataSource.initialize()
           return;
         }
 
-        const passwordMatch = await bcrypt.compare(currentPassword, user.password);
-        if (!passwordMatch) {
+        if (!(await bcrypt.compare(currentPassword, user.password))) {
           res.status(401).json({ error: 'Current password is incorrect' });
           return;
         }
 
-        const samePassword = await bcrypt.compare(newPassword, user.password);
-        if (samePassword) {
+        if (await bcrypt.compare(newPassword, user.password)) {
           res.status(400).json({ error: 'New password must be different' });
           return;
         }

@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 12, "column": 0}, "map": {"version":3,"sources":["file:///home/gogosoon/Project/Sign%20in%20app/my-signin-app/src/pages/_app.tsx"],"sourcesContent":["import \"@/styles/globals.css\";\nimport type { AppProps } from \"next/app\";\nimport axios from \"axios\";\n\n// Configure axios globally to send cookies with all requests\naxios.defaults.withCredentials = true;\n\nexport default function App({ Component, pageProps }: AppProps) {\n  return <Component {...pageProps} />;\n}\n"],"names":[],"mappings":";;;;;AAEA;;;;;;;;AAEA,6DAA6D;AAC7D,iKAAK,CAAC,QAAQ,CAAC,eAAe,GAAG;AAElB,SAAS,IAAI,EAAE,SAAS,EAAE,SAAS,EAAY;IAC5D,qBAAO,qKAAC;QAAW,GAAG,SAAS;;;;;;AACjC"}}]
+}

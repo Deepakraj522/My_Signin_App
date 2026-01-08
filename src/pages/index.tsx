@@ -1,6 +1,6 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import axios from "axios";
 import styles from "@/styles/Home.module.css";
@@ -17,12 +17,60 @@ export default function Home() {
   const [message, setMessage] = useState<string>("");
   const [isError, setIsError] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [returnUrl, setReturnUrl] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<LoginForm>();
+
+  useEffect(() => {
+    // Get returnUrl from query params (SSO redirect from other domain)
+    const params = new URLSearchParams(window.location.search);
+    const returnUrlParam = params.get('returnUrl');
+    if (returnUrlParam) {
+      setReturnUrl(returnUrlParam);
+    }
+
+    // Check if already logged in
+    checkAuth(returnUrlParam);
+  }, []);
+
+  const checkAuth = async (returnUrlParam: string | null) => {
+    try {
+      const response = await axios.get(`${getApiBaseUrl()}/api/sso/check`);
+      if (response.data.authenticated) {
+        // Already logged in
+        if (returnUrlParam) {
+          // Generate SSO token and redirect back
+          await redirectWithSSOToken(returnUrlParam);
+        } else {
+          // Go to profile on this domain
+          window.location.href = '/profile';
+        }
+        return;
+      }
+    } catch (error) {
+      console.error('Auth check error:', error);
+    }
+    setIsCheckingAuth(false);
+  };
+
+  const redirectWithSSOToken = async (targetUrl: string) => {
+    try {
+      const response = await axios.post(`${getApiBaseUrl()}/api/sso/generate`);
+      if (response.data.success) {
+        const url = new URL(targetUrl);
+        url.searchParams.set('ssoToken', response.data.ssoToken);
+        window.location.href = url.toString();
+      }
+    } catch (error) {
+      console.error('SSO token generation error:', error);
+      window.location.href = '/profile';
+    }
+  };
 
   const onSubmit = async (data: LoginForm) => {
     setIsLoading(true);
@@ -33,11 +81,17 @@ export default function Home() {
 
       if (response.data.success) {
         setIsError(false);
-        setMessage("Login successful! Redirecting to profile...");
         localStorage.setItem("username", data.username);
-        setTimeout(() => {
-          window.location.href = "/profile";
-        }, 1000);
+
+        if (returnUrl) {
+          setMessage("Login successful! Redirecting...");
+          setTimeout(() => redirectWithSSOToken(returnUrl), 500);
+        } else {
+          setMessage("Login successful! Redirecting to profile...");
+          setTimeout(() => {
+            window.location.href = "/profile";
+          }, 1000);
+        }
       }
     } catch (error) {
       setIsError(true);
@@ -51,6 +105,16 @@ export default function Home() {
     }
   };
 
+  if (isCheckingAuth) {
+    return (
+      <div className={styles.page}>
+        <main className={styles.main}>
+          <p>Checking authentication...</p>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <>
       <Head>
@@ -63,6 +127,12 @@ export default function Home() {
         <main className={styles.main}>
           <div className={styles.formContainer}>
             <h1 className={styles.title}>Sign In</h1>
+
+            {returnUrl && (
+              <p style={{ fontSize: '0.85rem', color: '#4a9eff', marginBottom: '1rem' }}>
+                Sign in to continue to the other site
+              </p>
+            )}
 
             <form onSubmit={handleSubmit(onSubmit)} className={styles.form}>
               <div className={styles.inputGroup}>
