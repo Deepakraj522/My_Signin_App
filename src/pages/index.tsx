@@ -62,7 +62,9 @@ export default function Home() {
     try {
       const response = await axios.post(`${getApiBaseUrl()}/api/sso/generate`);
       if (response.data.success) {
+        // Parse URL and remove any existing ssoToken to avoid conflicts
         const url = new URL(targetUrl);
+        url.search = ''; // Clear all query params
         url.searchParams.set('ssoToken', response.data.ssoToken);
         window.location.href = url.toString();
       }

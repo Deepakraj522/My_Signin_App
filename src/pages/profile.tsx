@@ -45,13 +45,17 @@ export default function Profile() {
     const ssoToken = params.get('ssoToken');
 
     if (ssoToken) {
+      // Remove ssoToken from URL first
+      window.history.replaceState({}, document.title, window.location.pathname);
+
       // Validate SSO token to get cookie for this domain
       try {
         await axios.post(`${getApiBaseUrl()}/api/sso/validate`, { ssoToken });
-        // Remove ssoToken from URL
-        window.history.replaceState({}, document.title, window.location.pathname);
       } catch (error) {
         console.error('SSO validation failed:', error);
+        // SSO failed - redirect to login with clean URL
+        redirectToLogin();
+        return;
       }
     }
 
@@ -60,16 +64,22 @@ export default function Profile() {
     setIsCheckingAuth(false);
   };
 
+  const redirectToLogin = () => {
+    localStorage.removeItem("username");
+    // Use clean URL (without query params) to avoid redirect loops
+    const cleanUrl = `${window.location.origin}/profile`;
+    const returnUrl = encodeURIComponent(cleanUrl);
+    window.location.href = getDeepak1Url(`/?returnUrl=${returnUrl}`);
+  };
+
   const fetchProfile = async () => {
     try {
       const response = await axios.get(`${getApiBaseUrl()}/api/profile`);
       setUser(response.data.user);
       localStorage.setItem("username", response.data.user.username);
     } catch {
-      // Not authenticated - redirect to deepak-1.com for login
-      localStorage.removeItem("username");
-      const returnUrl = encodeURIComponent(window.location.href);
-      window.location.href = getDeepak1Url(`/?returnUrl=${returnUrl}`);
+      // Not authenticated - redirect to login
+      redirectToLogin();
     }
   };
 
