@@ -1,11 +1,10 @@
 import Head from "next/head";
-import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import axios from "axios";
 import styles from "@/styles/Profile.module.css";
+import { getApiBaseUrl } from "@/utils/api";
 
-// Configure axios to send cookies with requests
 axios.defaults.withCredentials = true;
 
 interface UsernameForm {
@@ -26,7 +25,6 @@ interface User {
 }
 
 export default function Profile() {
-  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [message, setMessage] = useState<string>("");
   const [isError, setIsError] = useState<boolean>(false);
@@ -37,22 +35,19 @@ export default function Profile() {
   const passwordForm = useForm<PasswordForm>();
 
   useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        // Use session-based endpoint - server knows who we are from the cookie
-        const response = await axios.get("http://localhost:5000/api/profile");
-        setUser(response.data.user);
-        // Update localStorage with current username
-        localStorage.setItem("username", response.data.user.username);
-      } catch {
-        // Session invalid or expired - redirect to sign-in page
-        localStorage.removeItem("username");
-        router.push("/");
-      }
-    };
-
     fetchProfile();
-  }, [router]);
+  }, []);
+
+  const fetchProfile = async () => {
+    try {
+      const response = await axios.get(`${getApiBaseUrl()}/api/profile`);
+      setUser(response.data.user);
+      localStorage.setItem("username", response.data.user.username);
+    } catch {
+      localStorage.removeItem("username");
+      window.location.href = "/";
+    }
+  };
 
   const handleUsernameUpdate = async (data: UsernameForm) => {
     if (!user) return;
@@ -60,8 +55,7 @@ export default function Profile() {
     setMessage("");
 
     try {
-      // Server knows current user from session, only send new username
-      const response = await axios.put("http://localhost:5000/api/profile/username", {
+      const response = await axios.put(`${getApiBaseUrl()}/api/profile/username`, {
         newUsername: data.newUsername,
       });
 
@@ -77,9 +71,8 @@ export default function Profile() {
       if (axios.isAxiosError(error) && error.response?.status === 409) {
         setMessage("Username already taken");
       } else if (axios.isAxiosError(error) && error.response?.status === 401) {
-        // Session expired
         localStorage.removeItem("username");
-        router.push("/");
+        window.location.href = "/";
       } else {
         setMessage("Failed to update username");
       }
@@ -94,8 +87,7 @@ export default function Profile() {
     setMessage("");
 
     try {
-      // Server knows current user from session
-      const response = await axios.put("http://localhost:5000/api/profile/password", {
+      const response = await axios.put(`${getApiBaseUrl()}/api/profile/password`, {
         currentPassword: data.currentPassword,
         newPassword: data.newPassword,
       });
@@ -112,9 +104,8 @@ export default function Profile() {
           if (error.response.data?.error === "Current password is incorrect") {
             setMessage("Current password is incorrect");
           } else {
-            // Session expired
             localStorage.removeItem("username");
-            router.push("/");
+            window.location.href = "/";
           }
         } else if (error.response?.status === 400) {
           setMessage("New password must be different from current password");
@@ -131,13 +122,12 @@ export default function Profile() {
 
   const handleLogout = async () => {
     try {
-      // Call logout endpoint to invalidate session on server
-      await axios.post("http://localhost:5000/api/logout");
+      await axios.post(`${getApiBaseUrl()}/api/logout`);
     } catch {
-      // Even if server call fails, clear local state
+      // Continue with logout even if server call fails
     }
     localStorage.removeItem("username");
-    router.push("/");
+    window.location.href = "/";
   };
 
   if (!user) {
@@ -158,7 +148,6 @@ export default function Profile() {
       </Head>
 
       <div className={styles.container}>
-        {/* Navigation Bar */}
         <nav className={styles.navbar}>
           <div className={styles.logo}>MyApp</div>
           <div className={styles.navRight}>
@@ -171,14 +160,11 @@ export default function Profile() {
           </div>
         </nav>
 
-        {/* Main Content */}
         <main className={styles.main}>
           <h1 className={styles.pageTitle}>Account Settings</h1>
 
           <div className={styles.grid}>
-            {/* Sidebar */}
             <div className={styles.sidebar}>
-              {/* User Info Card */}
               <div className={styles.card}>
                 <h2 className={styles.cardTitle}>Profile Information</h2>
                 <div className={styles.infoItem}>
@@ -201,7 +187,6 @@ export default function Profile() {
                 )}
               </div>
 
-              {/* Menu Card */}
               <div className={styles.card}>
                 <h2 className={styles.cardTitle}>Settings</h2>
                 <button
@@ -219,7 +204,6 @@ export default function Profile() {
               </div>
             </div>
 
-            {/* Content Area */}
             <div className={styles.content}>
               {activeSection === "username" && (
                 <div className={styles.card}>

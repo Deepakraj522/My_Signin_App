@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import axios from "axios";
 import styles from "@/styles/Home.module.css";
+import { getApiBaseUrl } from "@/utils/api";
 
 // Configure axios to send cookies with requests
 axios.defaults.withCredentials = true;
@@ -33,7 +34,7 @@ export default function Signup() {
     setMessage("");
 
     try {
-      const response = await axios.post("http://localhost:5000/api/signup", {
+      const response = await axios.post(`${getApiBaseUrl()}/api/signup`, {
         username: data.username,
         password: data.password,
       });

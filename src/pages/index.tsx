@@ -1,12 +1,11 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import axios from "axios";
 import styles from "@/styles/Home.module.css";
+import { getApiBaseUrl } from "@/utils/api";
 
-// Configure axios to send cookies with requests
 axios.defaults.withCredentials = true;
 
 interface LoginForm {
@@ -15,7 +14,6 @@ interface LoginForm {
 }
 
 export default function Home() {
-  const router = useRouter();
   const [message, setMessage] = useState<string>("");
   const [isError, setIsError] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -31,16 +29,14 @@ export default function Home() {
     setMessage("");
 
     try {
-      const response = await axios.post("http://localhost:5000/api/login", data);
+      const response = await axios.post(`${getApiBaseUrl()}/api/login`, data);
 
       if (response.data.success) {
         setIsError(false);
-        setMessage("Login successful! Redirecting...");
-        // Store username in localStorage
+        setMessage("Login successful! Redirecting to profile...");
         localStorage.setItem("username", data.username);
-        // Redirect to profile page
         setTimeout(() => {
-          router.push("/profile");
+          window.location.href = "/profile";
         }, 1000);
       }
     } catch (error) {
