@@ -5,6 +5,9 @@ import { useForm } from "react-hook-form";
 import axios from "axios";
 import styles from "@/styles/Profile.module.css";
 
+// Configure axios to send cookies with requests
+axios.defaults.withCredentials = true;
+
 interface UsernameForm {
   newUsername: string;
 }
@@ -34,20 +37,21 @@ export default function Profile() {
   const passwordForm = useForm<PasswordForm>();
 
   useEffect(() => {
-    const storedUsername = localStorage.getItem("username");
-    if (!storedUsername) {
-      router.push("/");
-      return;
-    }
-
-    axios.get(`http://localhost:5000/api/profile/${storedUsername}`)
-      .then((response) => {
+    const fetchProfile = async () => {
+      try {
+        // Use session-based endpoint - server knows who we are from the cookie
+        const response = await axios.get("http://localhost:5000/api/profile");
         setUser(response.data.user);
-      })
-      .catch(() => {
+        // Update localStorage with current username
+        localStorage.setItem("username", response.data.user.username);
+      } catch {
+        // Session invalid or expired - redirect to sign-in page
         localStorage.removeItem("username");
         router.push("/");
-      });
+      }
+    };
+
+    fetchProfile();
   }, [router]);
 
   const handleUsernameUpdate = async (data: UsernameForm) => {
@@ -56,8 +60,8 @@ export default function Profile() {
     setMessage("");
 
     try {
+      // Server knows current user from session, only send new username
       const response = await axios.put("http://localhost:5000/api/profile/username", {
-        currentUsername: user.username,
         newUsername: data.newUsername,
       });
 
@@ -72,6 +76,10 @@ export default function Profile() {
       setIsError(true);
       if (axios.isAxiosError(error) && error.response?.status === 409) {
         setMessage("Username already taken");
+      } else if (axios.isAxiosError(error) && error.response?.status === 401) {
+        // Session expired
+        localStorage.removeItem("username");
+        router.push("/");
       } else {
         setMessage("Failed to update username");
       }
@@ -86,8 +94,8 @@ export default function Profile() {
     setMessage("");
 
     try {
+      // Server knows current user from session
       const response = await axios.put("http://localhost:5000/api/profile/password", {
-        username: user.username,
         currentPassword: data.currentPassword,
         newPassword: data.newPassword,
       });
@@ -101,7 +109,13 @@ export default function Profile() {
       setIsError(true);
       if (axios.isAxiosError(error)) {
         if (error.response?.status === 401) {
-          setMessage("Current password is incorrect");
+          if (error.response.data?.error === "Current password is incorrect") {
+            setMessage("Current password is incorrect");
+          } else {
+            // Session expired
+            localStorage.removeItem("username");
+            router.push("/");
+          }
         } else if (error.response?.status === 400) {
           setMessage("New password must be different from current password");
         } else {
@@ -115,7 +129,13 @@ export default function Profile() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      // Call logout endpoint to invalidate session on server
+      await axios.post("http://localhost:5000/api/logout");
+    } catch {
+      // Even if server call fails, clear local state
+    }
     localStorage.removeItem("username");
     router.push("/");
   };

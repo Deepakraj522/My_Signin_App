@@ -5,6 +5,9 @@ import { useForm } from "react-hook-form";
 import axios from "axios";
 import styles from "@/styles/Home.module.css";
 
+// Configure axios to send cookies with requests
+axios.defaults.withCredentials = true;
+
 interface SignupForm {
   username: string;
   password: string;
