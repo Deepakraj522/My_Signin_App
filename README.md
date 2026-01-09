@@ -52,3 +52,53 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/b
 1. /etc/hosts (local domain.... eg... deepka-login.com:3000  deepka2.com:3001 (oauth2... ) -> )
 
 
+
+
+
+
+---
+
+## Running the Project
+
+### Prerequisites
+Make sure your `/etc/hosts` file has these entries:
+```
+127.0.0.1   deepak-1.com
+127.0.0.1   deepak-2.com
+```
+
+### Terminal Commands
+
+**Terminal 1 - Backend Server (Port 5000)**
+```bash
+cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app/server
+npm start
+```
+
+**Terminal 2 - Frontend deepak-1.com (Port 3000)**
+```bash
+cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app
+npm run dev
+```
+
+**Terminal 3 - Frontend deepak-2.com (Port 3001)**
+```bash
+cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app
+npm run dev:3001
+```
+
+### Server Addresses
+
+| Server | URL | Description |
+|--------|-----|-------------|
+| Backend API | http://deepak-1.com:5000 | Express server with auth endpoints |
+| Frontend 1 | http://deepak-1.com:3000 | Login/Signup page |
+| Frontend 2 | http://deepak-2.com:3001 | Second domain (SSO enabled) |
+
+### Pages
+
+- **Login**: http://deepak-1.com:3000
+- **Sign Up**: http://deepak-1.com:3000/signup
+- **Profile (deepak-1)**: http://deepak-1.com:3000/profile
+- **Profile (deepak-2)**: http://deepak-2.com:3001/profile
+

@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactStrictMode: false, // Disabled to prevent double-rendering issues
   distDir: distDir, // Separate build directories for each port
+  // Allow cross-origin requests from custom domains during development
+  allowedDevOrigins: [
+    'http://deepak-1.com:3000',
+    'http://deepak-2.com:3001',
+  ],
 };
 
 export default nextConfig;

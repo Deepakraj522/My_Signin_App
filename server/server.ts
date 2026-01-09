@@ -352,8 +352,6 @@ AppDataSource.initialize()
         }
 
         if (await bcrypt.compare(newPassword, user.password)) {
-
-
           res.status(400).json({ error: 'New password must be different' });
           return;
         }
