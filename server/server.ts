@@ -71,7 +71,7 @@ AppDataSource.initialize()
       res.cookie('sessionToken', token, {
         httpOnly: true,
         secure: false,
-        sameSite: 'lax',
+        sameSite: 'lax',  // Works for same-site requests
         maxAge: SESSION_EXPIRY_HOURS * 60 * 60 * 1000,
       });
     };
@@ -153,6 +153,7 @@ AppDataSource.initialize()
 
         res.status(200).json({
           success: true,
+          sessionToken: token,
           user: { id: user.id, username: user.username },
         });
       } catch (error) {
@@ -161,9 +162,16 @@ AppDataSource.initialize()
       }
     });
 
-    // Logout
-    app.post('/api/logout', authMiddleware, async (req: Request, res: Response) => {
-      const token = req.cookies.sessionToken;
+    // Logout - accepts token from cookie OR request body (for cross-site requests)
+    app.post('/api/logout', async (req: Request, res: Response) => {
+      // Try cookie first, then request body (for cross-site where cookie not sent)
+      const token = req.cookies.sessionToken || req.body.sessionToken;
+
+      if (!token) {
+        res.status(400).json({ error: 'No session token provided' });
+        return;
+      }
+
       try {
         await sessionRepository.delete({ token });
         res.clearCookie('sessionToken');
@@ -217,9 +225,9 @@ AppDataSource.initialize()
       res.status(200).json({ success: true, ssoToken });
     });
 
-    // Validate SSO token and set cookie for this domain
-    app.post('/api/sso/validate', async (req: Request, res: Response) => {
-      const { ssoToken } = req.body;
+    // Validate SSO token and set cookie for this domain (using GET to work with sameSite: lax)
+    app.get('/api/sso/validate', async (req: Request, res: Response) => {
+      const ssoToken = req.query.ssoToken as string;
       if (!ssoToken) {
         res.status(400).json({ error: 'SSO token required' });
         return;
@@ -248,9 +256,17 @@ AppDataSource.initialize()
         // Set cookie for THIS domain
         setSessionCookie(res, tokenData.sessionToken);
 
+        // Return full user profile data so frontend doesn't need another API call
+        // Also return sessionToken for cross-site logout (cookie won't work cross-site)
         res.status(200).json({
           success: true,
-          user: { id: session.user.id, username: session.user.username },
+          sessionToken: tokenData.sessionToken,
+          user: {
+            id: session.user.id,
+            username: session.user.username,
+            created_at: session.user.createdAt,
+            last_login: session.user.lastLogin,
+          },
         });
       } catch (error) {
         console.error('SSO validate error:', error);
@@ -336,6 +352,8 @@ AppDataSource.initialize()
         }
 
         if (await bcrypt.compare(newPassword, user.password)) {
+
+
           res.status(400).json({ error: 'New password must be different' });
           return;
         }

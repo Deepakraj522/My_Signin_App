@@ -90,6 +90,10 @@ export default function Home() {
       if (response.data.success) {
         setIsError(false);
         localStorage.setItem("username", data.username);
+        // Store session token for cross-site logout
+        if (response.data.sessionToken) {
+          localStorage.setItem("sessionToken", response.data.sessionToken);
+        }
 
         if (returnUrl) {
           setMessage("Login successful! Redirecting...");

@@ -1,9 +1,10 @@
 import Head from "next/head";
+import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import axios from "axios";
 import styles from "@/styles/Profile.module.css";
-import { getApiBaseUrl, getDeepak1Url } from "@/utils/api";
+import { getApiBaseUrl, getDeepak1Url, isDeepak1 } from "@/utils/api";
 
 axios.defaults.withCredentials = true;
 
@@ -25,6 +26,7 @@ interface User {
 }
 
 export default function Profile() {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [message, setMessage] = useState<string>("");
   const [isError, setIsError] = useState<boolean>(false);
@@ -35,50 +37,114 @@ export default function Profile() {
   const usernameForm = useForm<UsernameForm>();
   const passwordForm = useForm<PasswordForm>();
 
+  // Read ssoToken BEFORE cleaning URL, then run auth
   useEffect(() => {
-    initAuth();
+    // Read token first
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('ssoToken');
+
+    // Clean URL immediately using Next.js router (remove ssoToken from address bar)
+    if (token) {
+      router.replace('/profile', undefined, { shallow: true });
+    }
+
+    // Now run auth with the token we saved
+    initAuth(token);
   }, []);
 
-  const initAuth = async () => {
-    // Check for SSO token in URL (from cross-domain redirect)
-    const params = new URLSearchParams(window.location.search);
-    const ssoToken = params.get('ssoToken');
+  // Single Log-Out: Periodic session check to detect logout from other domains
+  // NOTE: Only works on deepak-1 (same domain as API) because sameSite:lax cookies
+  // are not sent from deepak-2 (cross-site). deepak-2 relies on SSO redirect flow.
+  useEffect(() => {
+    // Only run on deepak-1 (where cookies work with the API)
+    // Don't start polling until initial auth is complete AND user is loaded
+    if (!isDeepak1() || isCheckingAuth || !user) return;
 
-    if (ssoToken) {
-      // Remove ssoToken from URL first
-      window.history.replaceState({}, document.title, window.location.pathname);
+    const SESSION_CHECK_INTERVAL = 5000; // Check every 5 seconds
 
-      // Validate SSO token to get cookie for this domain
+    const checkSession = async () => {
       try {
-        const response = await axios.post(`${getApiBaseUrl()}/api/sso/validate`, { ssoToken });
-        if (response.data.success) {
-          // SSO successful - clear the flag
+        const response = await axios.get(`${getApiBaseUrl()}/api/sso/check`);
+        console.log('SLO check:', response.data); // Debug log
+        if (!response.data.authenticated) {
+          // Session was invalidated (logged out from another domain)
+          console.log('Session invalidated - logging out');
+          localStorage.removeItem("username");
           sessionStorage.removeItem('sso_attempted');
+          sessionStorage.removeItem('sso_processing');
+          sessionStorage.removeItem('sso_attempts');
+          // Redirect to current domain's login page (root)
+          window.location.href = '/';
+        }
+      } catch (error) {
+        console.log('SLO check error:', error);
+        // Network error - don't logout, just skip this check
+      }
+    };
+
+    const intervalId = setInterval(checkSession, SESSION_CHECK_INTERVAL);
+
+    // Cleanup on unmount
+    return () => clearInterval(intervalId);
+  }, [isCheckingAuth, user]);
+
+  const initAuth = async (ssoToken: string | null) => {
+    // Process SSO token if provided
+    if (ssoToken) {
+      // Mark that we're processing SSO
+      sessionStorage.setItem('sso_processing', 'true');
+
+      // Validate SSO token and get user data directly
+      try {
+        const response = await axios.get(`${getApiBaseUrl()}/api/sso/validate?ssoToken=${encodeURIComponent(ssoToken)}`);
+        if (response.data.success && response.data.user) {
+          // SSO successful - clear all flags
+          sessionStorage.removeItem('sso_attempted');
+          sessionStorage.removeItem('sso_processing');
+          sessionStorage.removeItem('sso_attempts');
+
+          // Use user data from SSO validation (no additional API call needed)
+          setUser(response.data.user);
+          localStorage.setItem("username", response.data.user.username);
+          // Store session token for cross-site logout
+          if (response.data.sessionToken) {
+            localStorage.setItem("sessionToken", response.data.sessionToken);
+          }
+          setIsCheckingAuth(false);
+          return;
         }
       } catch (error) {
         console.error('SSO validation failed:', error);
         // Mark that SSO was attempted and failed
         sessionStorage.setItem('sso_attempted', 'true');
+        sessionStorage.removeItem('sso_processing');
       }
     }
 
-    // Try to fetch profile
+    // Try to fetch profile (for same-domain requests where cookie works)
     await fetchProfile();
     setIsCheckingAuth(false);
   };
 
   const redirectToLogin = () => {
-    // Check if we already attempted SSO to prevent infinite loop
-    if (sessionStorage.getItem('sso_attempted')) {
-      // Already tried SSO, show error instead of redirecting
-      setIsCheckingAuth(false);
+    // Track SSO attempts to prevent infinite loops
+    const attempts = parseInt(sessionStorage.getItem('sso_attempts') || '0', 10);
+
+    if (attempts >= 2) {
+      // Too many attempts, stop and show login page without returnUrl
+      sessionStorage.removeItem('sso_attempts');
       sessionStorage.removeItem('sso_attempted');
-      alert('Authentication failed. Please login on deepak-1.com first.');
+      sessionStorage.removeItem('sso_processing');
+      // Redirect to deepak-1 login page (user needs to login fresh)
+      window.location.href = getDeepak1Url('/');
       return;
     }
 
+    // Increment attempt counter
+    sessionStorage.setItem('sso_attempts', String(attempts + 1));
+
     localStorage.removeItem("username");
-    // Use clean URL (without query params) to avoid redirect loops
+    // Redirect to login with returnUrl so user comes back after authentication
     const cleanUrl = `${window.location.origin}/profile`;
     const returnUrl = encodeURIComponent(cleanUrl);
     window.location.href = getDeepak1Url(`/?returnUrl=${returnUrl}`);
@@ -89,8 +155,10 @@ export default function Profile() {
       const response = await axios.get(`${getApiBaseUrl()}/api/profile`);
       setUser(response.data.user);
       localStorage.setItem("username", response.data.user.username);
-      // Clear SSO attempt flag on success
+      // Clear all SSO flags on success
       sessionStorage.removeItem('sso_attempted');
+      sessionStorage.removeItem('sso_processing');
+      sessionStorage.removeItem('sso_attempts');
     } catch {
       // Not authenticated - redirect to login
       redirectToLogin();
@@ -170,11 +238,14 @@ export default function Profile() {
 
   const handleLogout = async () => {
     try {
-      await axios.post(`${getApiBaseUrl()}/api/logout`);
+      // Send session token in body for cross-site logout (cookie won't be sent)
+      const sessionToken = localStorage.getItem("sessionToken");
+      await axios.post(`${getApiBaseUrl()}/api/logout`, { sessionToken });
     } catch {
       // Continue with logout even if server call fails
     }
     localStorage.removeItem("username");
+    localStorage.removeItem("sessionToken");
     window.location.href = "/";
   };
 
