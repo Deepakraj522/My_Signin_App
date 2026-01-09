@@ -42,7 +42,7 @@ declare global {
   }
 }
 
-// Initialize database
+// Initialize database  Line: 211-226  Line: 211-226
 AppDataSource.initialize()
   .then(() => {
     console.log('Database connected');
