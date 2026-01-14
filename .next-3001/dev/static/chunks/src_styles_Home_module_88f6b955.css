@@ -143,6 +143,53 @@
   text-decoration: underline;
 }
 
+.Home-module__Ho9lYW__googleButton {
+  border: 1px solid var(--button-secondary-border);
+  background-color: var(--foreground);
+  width: 100%;
+  height: 48px;
+  color: var(--text-primary);
+  cursor: pointer;
+  border-radius: 8px;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 500;
+  transition: background-color .2s, box-shadow .2s;
+  display: flex;
+}
+
+.Home-module__Ho9lYW__googleButton:hover {
+  background-color: var(--button-secondary-hover);
+  box-shadow: 0 1px 3px #0000001a;
+}
+
+.Home-module__Ho9lYW__googleIcon {
+  width: 20px;
+  height: 20px;
+}
+
+.Home-module__Ho9lYW__divider {
+  align-items: center;
+  gap: 16px;
+  margin: 24px 0;
+  display: flex;
+}
+
+.Home-module__Ho9lYW__dividerLine {
+  background-color: var(--button-secondary-border);
+  flex: 1;
+  height: 1px;
+}
+
+.Home-module__Ho9lYW__dividerText {
+  color: var(--text-secondary);
+  text-transform: lowercase;
+  font-size: 14px;
+}
+
 .Home-module__Ho9lYW__profileHeader {
   justify-content: space-between;
   align-items: center;

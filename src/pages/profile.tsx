@@ -155,6 +155,10 @@ export default function Profile() {
       const response = await axios.get(`${getApiBaseUrl()}/api/profile`);
       setUser(response.data.user);
       localStorage.setItem("username", response.data.user.username);
+      // Store sessionToken for cross-site requests (Google OAuth users need this)
+      if (response.data.sessionToken) {
+        localStorage.setItem("sessionToken", response.data.sessionToken);
+      }
       // Clear all SSO flags on success
       sessionStorage.removeItem('sso_attempted');
       sessionStorage.removeItem('sso_processing');
@@ -171,8 +175,11 @@ export default function Profile() {
     setMessage("");
 
     try {
+      // Include sessionToken in body for cross-site requests (cookie won't be sent due to sameSite:lax)
+      const sessionToken = localStorage.getItem("sessionToken");
       const response = await axios.put(`${getApiBaseUrl()}/api/profile/username`, {
         newUsername: data.newUsername,
+        sessionToken,
       });
 
       if (response.data.success) {
@@ -203,9 +210,12 @@ export default function Profile() {
     setMessage("");
 
     try {
+      // Include sessionToken in body for cross-site requests (cookie won't be sent due to sameSite:lax)
+      const sessionToken = localStorage.getItem("sessionToken");
       const response = await axios.put(`${getApiBaseUrl()}/api/profile/password`, {
         currentPassword: data.currentPassword,
         newPassword: data.newPassword,
+        sessionToken,
       });
 
       if (response.data.success) {

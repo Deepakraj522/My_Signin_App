@@ -4,12 +4,43 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { OAuth2Client } from 'google-auth-library';
 import { AppDataSource } from './data-source.js';
 import { User } from './entities/User.js';
 import { ActivityLog } from './entities/ActivityLog.js';
 import { Session } from './entities/Session.js';
 
 const app = express();
+
+// ==================== SECURITY MIDDLEWARE ====================
+
+// Helmet: Adds various HTTP headers for security
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+}));
+
+// Rate limiting: Prevent brute force attacks
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // Max 10 login/signup attempts per 15 minutes per IP
+  message: { error: 'Too many attempts. Please try again after 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const generalLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 100, // Max 100 requests per minute per IP
+  message: { error: 'Too many requests. Please slow down.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Apply general rate limit to all requests
+app.use(generalLimiter);
 
 // Two separate domains (like google.com and youtube.com)
 const ALLOWED_ORIGINS = [
@@ -23,12 +54,18 @@ app.use(cors({
   credentials: true,
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '10kb' })); // Limit payload size
 app.use(cookieParser());
 
 const SALT_ROUNDS = 10;
 const SESSION_EXPIRY_HOURS = 24;
 const SSO_TOKEN_EXPIRY_SECONDS = 60;
+
+// Google OAuth configuration
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID!;
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET!;
+const GOOGLE_CALLBACK_URL = process.env.GOOGLE_CALLBACK_URL || 'http://deepak-1.com:5000/api/auth/google/callback';
+const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL);
 
 // SSO tokens store (one-time tokens for cross-domain auth)
 const ssoTokens = new Map<string, { sessionToken: string; expiresAt: Date }>();
@@ -38,6 +75,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: User;
+      sessionToken?: string;
     }
   }
 }
@@ -76,9 +114,10 @@ AppDataSource.initialize()
       });
     };
 
-    // Auth middleware
+    // Auth middleware - accepts token from cookie OR request body (for cross-site requests)
     const authMiddleware = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-      const token = req.cookies.sessionToken;
+      // Try cookie first, then request body (for cross-site where cookie not sent due to sameSite:lax)
+      const token = req.cookies.sessionToken || req.body.sessionToken;
       if (!token) {
         res.status(401).json({ error: 'Not authenticated' });
         return;
@@ -92,6 +131,7 @@ AppDataSource.initialize()
           return;
         }
         req.user = session.user;
+        req.sessionToken = token;  // Store token for returning to client
         next();
       } catch (error) {
         console.error('Auth error:', error);
@@ -101,11 +141,53 @@ AppDataSource.initialize()
 
     // ==================== AUTH ROUTES ====================
 
-    // Signup
-    app.post('/api/signup', async (req: Request, res: Response) => {
+    // Password validation helper
+    const validatePassword = (password: string): { valid: boolean; error?: string } => {
+      if (password.length < 8) {
+        return { valid: false, error: 'Password must be at least 8 characters long' };
+      }
+      if (!/[A-Z]/.test(password)) {
+        return { valid: false, error: 'Password must contain at least one uppercase letter' };
+      }
+      if (!/[a-z]/.test(password)) {
+        return { valid: false, error: 'Password must contain at least one lowercase letter' };
+      }
+      if (!/[0-9]/.test(password)) {
+        return { valid: false, error: 'Password must contain at least one number' };
+      }
+      return { valid: true };
+    };
+
+    // Username validation helper
+    const validateUsername = (username: string): { valid: boolean; error?: string } => {
+      if (username.length < 3 || username.length > 30) {
+        return { valid: false, error: 'Username must be 3-30 characters long' };
+      }
+      if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+        return { valid: false, error: 'Username can only contain letters, numbers, and underscores' };
+      }
+      return { valid: true };
+    };
+
+    // Signup - with rate limiting
+    app.post('/api/signup', authLimiter, async (req: Request, res: Response) => {
       const { username, password } = req.body;
       if (!username || !password) {
         res.status(400).json({ error: 'Username and password are required' });
+        return;
+      }
+
+      // Validate username
+      const usernameValidation = validateUsername(username);
+      if (!usernameValidation.valid) {
+        res.status(400).json({ error: usernameValidation.error });
+        return;
+      }
+
+      // Validate password strength
+      const passwordValidation = validatePassword(password);
+      if (!passwordValidation.valid) {
+        res.status(400).json({ error: passwordValidation.error });
         return;
       }
 
@@ -130,13 +212,21 @@ AppDataSource.initialize()
       }
     });
 
-    // Login
-    app.post('/api/login', async (req: Request, res: Response) => {
+    // Login - with rate limiting
+    app.post('/api/login', authLimiter, async (req: Request, res: Response) => {
       const { username, password } = req.body;
 
       try {
         const user = await userRepository.findOne({ where: { username } });
-        if (!user || !(await bcrypt.compare(password, user.password))) {
+
+        // Check if user exists and has a password (Google users don't have passwords)
+        if (!user || !user.password) {
+          res.status(401).json({ error: 'Invalid credentials' });
+          return;
+        }
+
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+        if (!isPasswordValid) {
           res.status(401).json({ error: 'Invalid credentials' });
           return;
         }
@@ -179,6 +269,137 @@ AppDataSource.initialize()
       } catch (error) {
         console.error('Logout error:', error);
         res.status(500).json({ error: 'Logout failed' });
+      }
+    });
+
+    // ==================== GOOGLE OAUTH ROUTES ====================
+
+    // Step 1: Redirect to Google login page - with rate limiting
+    app.get('/api/auth/google', authLimiter, (req: Request, res: Response) => {
+      const returnUrl = req.query.returnUrl as string | undefined;
+
+      // Store returnUrl in state parameter for cross-domain SSO
+      const state = returnUrl ? Buffer.from(returnUrl).toString('base64') : '';
+
+      const authUrl = googleClient.generateAuthUrl({
+        access_type: 'offline',
+        scope: ['openid', 'email', 'profile'],
+        state: state,
+        prompt: 'select_account',  // Always show account picker
+      });
+
+      res.redirect(authUrl);
+    });
+
+    // Step 2: Google redirects back here with authorization code
+    app.get('/api/auth/google/callback', async (req: Request, res: Response) => {
+      const { code, state } = req.query;
+
+      if (!code) {
+        res.redirect('http://deepak-1.com:3000/?error=no_code');
+        return;
+      }
+
+      try {
+        // Exchange code for tokens
+        const { tokens } = await googleClient.getToken(code as string);
+        googleClient.setCredentials(tokens);
+
+        // Verify ID token and get user info
+        const ticket = await googleClient.verifyIdToken({
+          idToken: tokens.id_token!,
+          audience: GOOGLE_CLIENT_ID,
+        });
+
+        const payload = ticket.getPayload();
+        if (!payload) {
+          res.redirect('http://deepak-1.com:3000/?error=invalid_token');
+          return;
+        }
+
+        const googleId = payload.sub;
+        const email = payload.email;
+        const name = payload.name || email?.split('@')[0] || 'Google User';
+        const avatar = payload.picture;
+
+        // Find or create user
+        let user = await userRepository.findOne({ where: { googleId } });
+
+        if (!user) {
+          // Check if user with same email exists (link accounts)
+          if (email) {
+            user = await userRepository.findOne({ where: { email } });
+          }
+
+          if (!user) {
+            // Create new user
+            let username = name;
+            // Ensure unique username
+            const existingUser = await userRepository.findOne({ where: { username } });
+            if (existingUser) {
+              username = `${name}_${Date.now()}`;
+            }
+
+            user = userRepository.create({
+              username,
+              googleId,
+              email: email || null,
+              avatar: avatar || null,
+              authProvider: 'google',
+              password: null,
+            });
+            await userRepository.save(user);
+
+            // Log signup activity
+            const activityLog = activityLogRepository.create({ username, actionType: 'SIGNUP_GOOGLE' });
+            await activityLogRepository.save(activityLog);
+          } else {
+            // Link Google account to existing user
+            user.googleId = googleId;
+            user.avatar = avatar || user.avatar;
+            await userRepository.save(user);
+          }
+        }
+
+        // Update last login
+        user.lastLogin = new Date();
+        await userRepository.save(user);
+
+        // Create session
+        const sessionToken = await createSession(user);
+        setSessionCookie(res, sessionToken);
+
+        // Log signin activity
+        const activityLog = activityLogRepository.create({ username: user.username, actionType: 'SIGNIN_GOOGLE' });
+        await activityLogRepository.save(activityLog);
+
+        // Check if we need to redirect back to another domain (SSO)
+        if (state) {
+          try {
+            const returnUrl = Buffer.from(state as string, 'base64').toString('utf-8');
+            if (returnUrl && returnUrl.startsWith('http')) {
+              // Generate SSO token for cross-domain redirect
+              const ssoToken = generateSSOToken();
+              const expiresAt = new Date();
+              expiresAt.setSeconds(expiresAt.getSeconds() + SSO_TOKEN_EXPIRY_SECONDS);
+              ssoTokens.set(ssoToken, { sessionToken, expiresAt });
+
+              const url = new URL(returnUrl);
+              url.search = '';
+              url.searchParams.set('ssoToken', ssoToken);
+              res.redirect(url.toString());
+              return;
+            }
+          } catch {
+            // Invalid state, ignore and redirect to profile
+          }
+        }
+
+        // Redirect to profile page
+        res.redirect('http://deepak-1.com:3000/profile');
+      } catch (error) {
+        console.error('Google OAuth error:', error);
+        res.redirect('http://deepak-1.com:3000/?error=auth_failed');
       }
     });
 
@@ -290,6 +511,7 @@ AppDataSource.initialize()
         }
 
         res.status(200).json({
+          sessionToken: req.sessionToken,  // Return token for localStorage storage
           user: {
             id: user.id,
             username: user.username,
@@ -346,12 +568,20 @@ AppDataSource.initialize()
           return;
         }
 
-        if (!(await bcrypt.compare(currentPassword, user.password))) {
+        // Google users cannot change password (they don't have one)
+        if (user.authProvider === 'google' || !user.password) {
+          res.status(400).json({ error: 'Google users cannot change password. Please use Google to sign in.' });
+          return;
+        }
+
+        const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
+        if (!isCurrentPasswordValid) {
           res.status(401).json({ error: 'Current password is incorrect' });
           return;
         }
 
-        if (await bcrypt.compare(newPassword, user.password)) {
+        const isSamePassword = await bcrypt.compare(newPassword, user.password);
+        if (isSamePassword) {
           res.status(400).json({ error: 'New password must be different' });
           return;
         }
