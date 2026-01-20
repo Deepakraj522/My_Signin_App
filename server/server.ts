@@ -44,11 +44,15 @@ const generalLimiter = rateLimit({
 // Apply general rate limit to all requests
 app.use(generalLimiter);
 
+// Frontend URLs from environment (for production deployment)
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://deepak-1.com:3000';
+const FRONTEND_URL_2 = process.env.FRONTEND_URL_2 || 'http://deepak-2.com:3001';
+
 // Two separate domains (like google.com and youtube.com)
 const ALLOWED_ORIGINS = [
-  'http://deepak-1.com:3000',
-  'http://deepak-2.com:3001',
-];
+  FRONTEND_URL,
+  FRONTEND_URL_2,
+].filter(Boolean);
 
 // CORS configuration
 app.use(cors({
@@ -341,7 +345,7 @@ AppDataSource.initialize()
       const { token } = req.query;
 
       if (!token) {
-        res.redirect('http://deepak-1.com:3000/?error=invalid_token');
+        res.redirect(`${FRONTEND_URL}/?error=invalid_token`);
         return;
       }
 
@@ -354,7 +358,7 @@ AppDataSource.initialize()
 
         // Check if token exists
         if (!verificationToken) {
-          res.redirect('http://deepak-1.com:3000/?error=invalid_token');
+          res.redirect(`${FRONTEND_URL}/?error=invalid_token`);
           return;
         }
 
@@ -362,7 +366,7 @@ AppDataSource.initialize()
         if (verificationToken.expiresAt < new Date()) {
           // Delete expired token
           await verificationTokenRepository.delete(verificationToken.id);
-          res.redirect('http://deepak-1.com:3000/?error=token_expired');
+          res.redirect(`${FRONTEND_URL}/?error=token_expired`);
           return;
         }
 
@@ -382,10 +386,10 @@ AppDataSource.initialize()
         console.log(`Email verified for user: ${verificationToken.user.username}`);
 
         // Redirect to login page with success message
-        res.redirect('http://deepak-1.com:3000/?verified=true');
+        res.redirect(`${FRONTEND_URL}/?verified=true`);
       } catch (error) {
         console.error('Email verification error:', error);
-        res.redirect('http://deepak-1.com:3000/?error=verification_failed');
+        res.redirect(`${FRONTEND_URL}/?error=verification_failed`);
       }
     });
 
@@ -463,7 +467,7 @@ AppDataSource.initialize()
       const { code, state } = req.query;
 
       if (!code) {
-        res.redirect('http://deepak-1.com:3000/?error=no_code');
+        res.redirect(`${FRONTEND_URL}/?error=no_code`);
         return;
       }
 
@@ -480,7 +484,7 @@ AppDataSource.initialize()
 
         const payload = ticket.getPayload();
         if (!payload) {
-          res.redirect('http://deepak-1.com:3000/?error=invalid_token');
+          res.redirect(`${FRONTEND_URL}/?error=invalid_token`);
           return;
         }
 
@@ -563,10 +567,10 @@ AppDataSource.initialize()
         }
 
         // Redirect to profile page
-        res.redirect('http://deepak-1.com:3000/profile');
+        res.redirect(`${FRONTEND_URL}/profile`);
       } catch (error) {
         console.error('Google OAuth error:', error);
-        res.redirect('http://deepak-1.com:3000/?error=auth_failed');
+        res.redirect(`${FRONTEND_URL}/?error=auth_failed`);
       }
     });
 
@@ -764,8 +768,9 @@ AppDataSource.initialize()
     });
 
     // Start server
-    app.listen(5000, () => {
-      console.log('Server running on port 5000');
+    const PORT = process.env.PORT || 5000;
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
     });
   })
   .catch((error) => {

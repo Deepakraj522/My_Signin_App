@@ -1,7 +1,8 @@
 // Domain configuration (separate domains like google.com and youtube.com)
-export const DEEPAK1_URL = 'http://deepak-1.com:3000';
-export const DEEPAK2_URL = 'http://deepak-2.com:3001';
-export const API_URL = 'http://deepak-1.com:5000';
+// Use environment variables for production, fallback to local dev URLs
+export const DEEPAK1_URL = process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://deepak-1.com:3000';
+export const DEEPAK2_URL = process.env.NEXT_PUBLIC_FRONTEND_URL_2 || 'http://deepak-2.com:3001';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://deepak-1.com:5000';
 
 export function getApiBaseUrl(): string {
   return API_URL;
