@@ -28,4 +28,7 @@ export class User {
 
   @Column({ name: 'last_login', type: 'timestamp', nullable: true })
   lastLogin!: Date | null;
+
+  @Column({ name: 'is_verified', type: 'boolean', default: false })
+  isVerified!: boolean;
 }

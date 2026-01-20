@@ -11,6 +11,8 @@ import { AppDataSource } from './data-source.js';
 import { User } from './entities/User.js';
 import { ActivityLog } from './entities/ActivityLog.js';
 import { Session } from './entities/Session.js';
+import { EmailVerificationToken } from './entities/EmailVerificationToken.js';
+import { sendVerificationEmail, verifyEmailConfig } from './email.js';
 
 const app = express();
 
@@ -25,7 +27,7 @@ app.use(helmet({
 // Rate limiting: Prevent brute force attacks
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // Max 10 login/signup attempts per 15 minutes per IP
+  max: 100, // Max 100 login/signup attempts per 15 minutes per IP (increased for testing)
   message: { error: 'Too many attempts. Please try again after 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -88,6 +90,10 @@ AppDataSource.initialize()
     const userRepository = AppDataSource.getRepository(User);
     const activityLogRepository = AppDataSource.getRepository(ActivityLog);
     const sessionRepository = AppDataSource.getRepository(Session);
+    const verificationTokenRepository = AppDataSource.getRepository(EmailVerificationToken);
+
+    // Verify email configuration on startup
+    verifyEmailConfig();
 
     // Generate tokens
     const generateSessionToken = (): string => crypto.randomBytes(32).toString('hex');
@@ -117,7 +123,7 @@ AppDataSource.initialize()
     // Auth middleware - accepts token from cookie OR request body (for cross-site requests)
     const authMiddleware = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       // Try cookie first, then request body (for cross-site where cookie not sent due to sameSite:lax)
-      const token = req.cookies.sessionToken || req.body.sessionToken;
+      const token = req.cookies?.sessionToken || req.body?.sessionToken;
       if (!token) {
         res.status(401).json({ error: 'Not authenticated' });
         return;
@@ -169,11 +175,18 @@ AppDataSource.initialize()
       return { valid: true };
     };
 
-    // Signup - with rate limiting
+    // Signup - with rate limiting and email verification
     app.post('/api/signup', authLimiter, async (req: Request, res: Response) => {
-      const { username, password } = req.body;
-      if (!username || !password) {
-        res.status(400).json({ error: 'Username and password are required' });
+      const { username, email, password } = req.body;
+      if (!username || !email || !password) {
+        res.status(400).json({ error: 'Username, email, and password are required' });
+        return;
+      }
+
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        res.status(400).json({ error: 'Invalid email format' });
         return;
       }
 
@@ -192,20 +205,59 @@ AppDataSource.initialize()
       }
 
       try {
+        // Check if username exists
         const existingUser = await userRepository.findOne({ where: { username } });
         if (existingUser) {
           res.status(409).json({ error: 'Username already exists' });
           return;
         }
 
+        // Check if email exists
+        const existingEmail = await userRepository.findOne({ where: { email } });
+        if (existingEmail) {
+          res.status(409).json({ error: 'Email already exists' });
+          return;
+        }
+
+        // Create user with isVerified = false
         const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
-        const user = userRepository.create({ username, password: hashedPassword });
+        const user = userRepository.create({
+          username,
+          email,
+          password: hashedPassword,
+          isVerified: false
+        });
         await userRepository.save(user);
 
+        // Generate verification token
+        const token = crypto.randomBytes(32).toString('hex');
+        const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+        const verificationToken = verificationTokenRepository.create({
+          token,
+          userId: user.id,
+          expiresAt
+        });
+        await verificationTokenRepository.save(verificationToken);
+
+        // Send verification email
+        try {
+          await sendVerificationEmail(email, token);
+          console.log(`Verification email sent to ${email}`);
+        } catch (emailError) {
+          console.error('Failed to send verification email:', emailError);
+          // Still create the user, they can request resend later
+        }
+
+        // Log activity
         const activityLog = activityLogRepository.create({ username, actionType: 'SIGNUP' });
         await activityLogRepository.save(activityLog);
 
-        res.status(201).json({ success: true, message: 'User created successfully' });
+        res.status(201).json({
+          success: true,
+          message: 'User created. Please check your email to verify your account.',
+          needsVerification: true
+        });
       } catch (error) {
         console.error('Signup error:', error);
         res.status(500).json({ error: 'Failed to create user' });
@@ -228,6 +280,16 @@ AppDataSource.initialize()
         const isPasswordValid = await bcrypt.compare(password, user.password);
         if (!isPasswordValid) {
           res.status(401).json({ error: 'Invalid credentials' });
+          return;
+        }
+
+        // Check if email is verified
+        if (!user.isVerified) {
+          res.status(403).json({
+            error: 'Please verify your email before logging in',
+            needsVerification: true,
+            email: user.email
+          });
           return;
         }
 
@@ -269,6 +331,111 @@ AppDataSource.initialize()
       } catch (error) {
         console.error('Logout error:', error);
         res.status(500).json({ error: 'Logout failed' });
+      }
+    });
+
+    // ==================== EMAIL VERIFICATION ROUTES ====================
+
+    // Verify email - user clicks link from email
+    app.get('/api/verify-email', async (req: Request, res: Response) => {
+      const { token } = req.query;
+
+      if (!token) {
+        res.redirect('http://deepak-1.com:3000/?error=invalid_token');
+        return;
+      }
+
+      try {
+        // Find token in database
+        const verificationToken = await verificationTokenRepository.findOne({
+          where: { token: token as string },
+          relations: ['user']
+        });
+
+        // Check if token exists
+        if (!verificationToken) {
+          res.redirect('http://deepak-1.com:3000/?error=invalid_token');
+          return;
+        }
+
+        // Check if token is expired
+        if (verificationToken.expiresAt < new Date()) {
+          // Delete expired token
+          await verificationTokenRepository.delete(verificationToken.id);
+          res.redirect('http://deepak-1.com:3000/?error=token_expired');
+          return;
+        }
+
+        // Mark user as verified
+        await userRepository.update(verificationToken.userId, { isVerified: true });
+
+        // Delete the token (one-time use)
+        await verificationTokenRepository.delete(verificationToken.id);
+
+        // Log activity
+        const activityLog = activityLogRepository.create({
+          username: verificationToken.user.username,
+          actionType: 'EMAIL_VERIFIED'
+        });
+        await activityLogRepository.save(activityLog);
+
+        console.log(`Email verified for user: ${verificationToken.user.username}`);
+
+        // Redirect to login page with success message
+        res.redirect('http://deepak-1.com:3000/?verified=true');
+      } catch (error) {
+        console.error('Email verification error:', error);
+        res.redirect('http://deepak-1.com:3000/?error=verification_failed');
+      }
+    });
+
+    // Resend verification email
+    app.post('/api/resend-verification', authLimiter, async (req: Request, res: Response) => {
+      const { email } = req.body;
+
+      if (!email) {
+        res.status(400).json({ error: 'Email is required' });
+        return;
+      }
+
+      try {
+        // Find user by email
+        const user = await userRepository.findOne({ where: { email } });
+
+        // Don't reveal if email exists or not (security)
+        if (!user) {
+          res.json({ message: 'If the email exists, a verification link will be sent' });
+          return;
+        }
+
+        // Check if already verified
+        if (user.isVerified) {
+          res.json({ message: 'Email is already verified. You can login now.' });
+          return;
+        }
+
+        // Delete any existing tokens for this user
+        await verificationTokenRepository.delete({ userId: user.id });
+
+        // Generate new token
+        const token = crypto.randomBytes(32).toString('hex');
+        const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+        const verificationToken = verificationTokenRepository.create({
+          token,
+          userId: user.id,
+          expiresAt
+        });
+        await verificationTokenRepository.save(verificationToken);
+
+        // Send verification email
+        await sendVerificationEmail(email, token);
+        console.log(`Verification email resent to ${email}`);
+
+        res.json({ message: 'If the email exists, a verification link will be sent' });
+      } catch (error) {
+        console.error('Resend verification error:', error);
+        res.status(500).json({ error: 'Failed to resend verification email' });
       }
     });
 

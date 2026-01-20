@@ -11,6 +11,7 @@ axios.defaults.withCredentials = true;
 
 interface SignupForm {
   username: string;
+  email: string;
   password: string;
   confirmPassword: string;
 }
@@ -36,17 +37,21 @@ export default function Signup() {
     try {
       const response = await axios.post(`${getApiBaseUrl()}/api/signup`, {
         username: data.username,
+        email: data.email,
         password: data.password,
       });
 
       if (response.data.success) {
         setIsError(false);
-        setMessage("Account created successfully! You can now sign in.");
+        setMessage("Account created! Please check your email to verify your account before signing in.");
       }
     } catch (error) {
       setIsError(true);
       if (axios.isAxiosError(error) && error.response?.status === 409) {
-        setMessage("Username already exists");
+        const errorMsg = error.response?.data?.error || "Username or email already exists";
+        setMessage(errorMsg);
+      } else if (axios.isAxiosError(error) && error.response?.data?.error) {
+        setMessage(error.response.data.error);
       } else {
         setMessage("An error occurred. Please try again.");
       }
@@ -121,6 +126,27 @@ export default function Signup() {
                 />
                 {errors.username && (
                   <span className={styles.error}>{errors.username.message}</span>
+                )}
+              </div>
+
+              <div className={styles.inputGroup}>
+                <label htmlFor="email" className={styles.label}>
+                  Email
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  className={styles.input}
+                  {...register("email", {
+                    required: "Email is required",
+                    pattern: {
+                      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                      message: "Please enter a valid email address"
+                    }
+                  })}
+                />
+                {errors.email && (
+                  <span className={styles.error}>{errors.email.message}</span>
                 )}
               </div>
 

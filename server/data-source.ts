@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { User } from './entities/User.js';
 import { ActivityLog } from './entities/ActivityLog.js';
 import { Session } from './entities/Session.js';
+import { EmailVerificationToken } from './entities/EmailVerificationToken.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -16,5 +17,5 @@ export const AppDataSource = new DataSource({
   database: process.env.DB_NAME ?? 'mysignin',
   synchronize: true,
   logging: false,
-  entities: [User, ActivityLog, Session],
+  entities: [User, ActivityLog, Session, EmailVerificationToken],
 });

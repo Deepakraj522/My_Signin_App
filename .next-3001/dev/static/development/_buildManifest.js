@@ -16,6 +16,7 @@ self.__BUILD_MANIFEST = {
     "/_error",
     "/api/hello",
     "/profile",
-    "/signup"
+    "/signup",
+    "/verify-email"
   ]
 };self.__BUILD_MANIFEST_CB && self.__BUILD_MANIFEST_CB()

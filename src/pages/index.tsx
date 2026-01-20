@@ -19,6 +19,9 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [returnUrl, setReturnUrl] = useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
 
   const {
     register,
@@ -27,11 +30,45 @@ export default function Home() {
   } = useForm<LoginForm>();
 
   useEffect(() => {
-    // Get returnUrl from query params (SSO redirect from other domain)
+    // Get query params
     const params = new URLSearchParams(window.location.search);
     const returnUrlParam = params.get('returnUrl');
+    const verified = params.get('verified');
+    const error = params.get('error');
+
     if (returnUrlParam) {
       setReturnUrl(returnUrlParam);
+    }
+
+    // Handle verification success
+    if (verified === 'true') {
+      setIsError(false);
+      setMessage('Email verified successfully! You can now sign in.');
+      // Clean up URL
+      window.history.replaceState({}, '', '/');
+    }
+
+    // Handle verification errors
+    if (error) {
+      setIsError(true);
+      switch (error) {
+        case 'invalid_token':
+          setMessage('Invalid verification link. Please request a new one.');
+          break;
+        case 'token_expired':
+          setMessage('Verification link has expired. Please request a new one.');
+          break;
+        case 'verification_failed':
+          setMessage('Verification failed. Please try again.');
+          break;
+        case 'auth_failed':
+          setMessage('Authentication failed. Please try again.');
+          break;
+        default:
+          setMessage('An error occurred. Please try again.');
+      }
+      // Clean up URL
+      window.history.replaceState({}, '', '/');
     }
 
     // Check if already logged in
@@ -107,13 +144,41 @@ export default function Home() {
       }
     } catch (error) {
       setIsError(true);
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
-        setMessage("Invalid username or password");
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 401) {
+          setMessage("Invalid username or password");
+        } else if (error.response?.status === 403 && error.response?.data?.needsVerification) {
+          // User needs to verify email
+          setNeedsVerification(true);
+          setVerificationEmail(error.response.data.email);
+          setMessage("Please verify your email before logging in.");
+        } else {
+          setMessage(error.response?.data?.error || "An error occurred. Please try again.");
+        }
       } else {
         setMessage("An error occurred. Please try again.");
       }
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Resend verification email
+  const handleResendVerification = async () => {
+    if (!verificationEmail) return;
+
+    setIsResending(true);
+    try {
+      await axios.post(`${getApiBaseUrl()}/api/resend-verification`, {
+        email: verificationEmail
+      });
+      setIsError(false);
+      setMessage("Verification email sent! Please check your inbox.");
+    } catch (error) {
+      setIsError(true);
+      setMessage("Failed to resend verification email. Please try again.");
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -228,6 +293,18 @@ export default function Home() {
               <p className={isError ? styles.errorMessage : styles.successMessage}>
                 {message}
               </p>
+            )}
+
+            {needsVerification && verificationEmail && (
+              <button
+                type="button"
+                onClick={handleResendVerification}
+                disabled={isResending}
+                className={styles.button}
+                style={{ marginTop: '0.5rem', backgroundColor: '#6c757d' }}
+              >
+                {isResending ? "Sending..." : "Resend Verification Email"}
+              </button>
             )}
 
             <p className={styles.linkText}>
