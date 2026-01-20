@@ -7,7 +7,12 @@
     "dev": "tsx watch server.ts",
     "start": "tsx server.ts",
     "build": "tsc",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "typeorm": "tsx ./node_modules/typeorm/cli.js",
+    "migration:generate": "npm run typeorm -- migration:generate -d ./data-source.ts",
+    "migration:run": "npm run typeorm -- migration:run -d ./data-source.ts",
+    "migration:revert": "npm run typeorm -- migration:revert -d ./data-source.ts",
+    "migration:show": "npm run typeorm -- migration:show -d ./data-source.ts"
   },
   "keywords": [],
   "author": "",

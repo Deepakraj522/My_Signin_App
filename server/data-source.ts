@@ -15,7 +15,9 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USER ?? 'root',
   password: process.env.DB_PASSWORD ?? '',
   database: process.env.DB_NAME ?? 'mysignin',
-  synchronize: true,
+  synchronize: false,
   logging: false,
   entities: [User, ActivityLog, Session, EmailVerificationToken],
+  migrations: ['./migrations/*.ts'],
+  migrationsTableName: 'migrations',
 });

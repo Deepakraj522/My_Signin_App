@@ -102,3 +102,31 @@ npm run dev:3001
 - **Profile (deepak-1)**: http://deepak-1.com:3000/profile
 - **Profile (deepak-2)**: http://deepak-2.com:3001/profile
 
+---
+
+
+
+## Database Migrations
+
+This project uses TypeORM migrations to manage database schema changes.
+
+### Migration Commands
+
+```bash
+cd server
+
+# Show migration status
+npm run migration:show
+
+# Generate new migration after entity changes
+npm run migration:generate -- ./migrations/MigrationName
+
+# Apply pending migrations
+npm run migration:run
+
+# Rollback last migration
+npm run migration:revert
+```
+
+
+
