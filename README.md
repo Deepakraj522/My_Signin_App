@@ -81,7 +81,6 @@ cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app && npm run dev
 
 **Terminal 3 - Frontend deepak-2.com (Port 3001)**
 ```bash
-cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app && npm run dev:3001
 ```
 
 ### Server Addresses
