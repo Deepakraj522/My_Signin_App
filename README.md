@@ -71,20 +71,17 @@ Make sure your `/etc/hosts` file has these entries:
 
 **Terminal 1 - Backend Server (Port 5000)**
 ```bash
-cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app/server
-npm start
+cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app/server && npm start
 ```
 
 **Terminal 2 - Frontend deepak-1.com (Port 3000)**
 ```bash
-cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app
-npm run dev
+cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app && npm run dev
 ```
 
 **Terminal 3 - Frontend deepak-2.com (Port 3001)**
 ```bash
-cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app
-npm run dev:3001
+cd /home/gogosoon/Project/Sign\ in\ app/my-signin-app && npm run dev:3001
 ```
 
 ### Server Addresses

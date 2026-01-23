@@ -12,6 +12,7 @@ import { User } from './entities/User.js';
 import { ActivityLog } from './entities/ActivityLog.js';
 import { Session } from './entities/Session.js';
 import { EmailVerificationToken } from './entities/EmailVerificationToken.js';
+import { SSOToken } from './entities/SSOToken.js';
 import { sendVerificationEmail, verifyEmailConfig } from './email.js';
 
 const app = express();
@@ -73,9 +74,6 @@ const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET!;
 const GOOGLE_CALLBACK_URL = process.env.GOOGLE_CALLBACK_URL || 'http://deepak-1.com:5000/api/auth/google/callback';
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL);
 
-// SSO tokens store (one-time tokens for cross-domain auth)
-const ssoTokens = new Map<string, { sessionToken: string; expiresAt: Date }>();
-
 // Extend Express Request type
 declare global {
   namespace Express {
@@ -95,6 +93,7 @@ AppDataSource.initialize()
     const activityLogRepository = AppDataSource.getRepository(ActivityLog);
     const sessionRepository = AppDataSource.getRepository(Session);
     const verificationTokenRepository = AppDataSource.getRepository(EmailVerificationToken);
+    const ssoTokenRepository = AppDataSource.getRepository(SSOToken);
 
     // Verify email configuration on startup
     verifyEmailConfig();
@@ -115,11 +114,12 @@ AppDataSource.initialize()
     };
 
     // Set cookie (domain-specific, NOT shared)
+    const isProduction = process.env.NODE_ENV === 'production';
     const setSessionCookie = (res: Response, token: string) => {
       res.cookie('sessionToken', token, {
         httpOnly: true,
-        secure: false,
-        sameSite: 'lax',  // Works for same-site requests
+        secure: isProduction,  // true for HTTPS in production, false for HTTP in dev
+        sameSite: isProduction ? 'none' : 'lax',  // 'none' required for cross-site cookies with secure:true
         maxAge: SESSION_EXPIRY_HOURS * 60 * 60 * 1000,
       });
     };
@@ -553,7 +553,14 @@ AppDataSource.initialize()
               const ssoToken = generateSSOToken();
               const expiresAt = new Date();
               expiresAt.setSeconds(expiresAt.getSeconds() + SSO_TOKEN_EXPIRY_SECONDS);
-              ssoTokens.set(ssoToken, { sessionToken, expiresAt });
+
+              // Store SSO token in database
+              const ssoTokenEntity = ssoTokenRepository.create({
+                token: ssoToken,
+                sessionToken,
+                expiresAt,
+              });
+              await ssoTokenRepository.save(ssoTokenEntity);
 
               const url = new URL(returnUrl);
               url.search = '';
@@ -601,20 +608,34 @@ AppDataSource.initialize()
 
     // Generate SSO token (called from domain where user is logged in)
     app.post('/api/sso/generate', authMiddleware, async (req: Request, res: Response) => {
-      const sessionToken = req.cookies.sessionToken;
+      // Get session token from cookie or request body (for cross-site requests)
+      const sessionToken = req.cookies.sessionToken || req.body.sessionToken;
       const ssoToken = generateSSOToken();
 
       const expiresAt = new Date();
       expiresAt.setSeconds(expiresAt.getSeconds() + SSO_TOKEN_EXPIRY_SECONDS);
 
-      ssoTokens.set(ssoToken, { sessionToken, expiresAt });
+      try {
+        // Store SSO token in database
+        const ssoTokenEntity = ssoTokenRepository.create({
+          token: ssoToken,
+          sessionToken,
+          expiresAt,
+        });
+        await ssoTokenRepository.save(ssoTokenEntity);
 
-      // Cleanup expired tokens
-      for (const [token, data] of ssoTokens.entries()) {
-        if (data.expiresAt < new Date()) ssoTokens.delete(token);
+        // Cleanup expired tokens periodically (delete tokens older than 5 minutes)
+        await ssoTokenRepository
+          .createQueryBuilder()
+          .delete()
+          .where('expires_at < :now', { now: new Date() })
+          .execute();
+
+        res.status(200).json({ success: true, ssoToken });
+      } catch (error) {
+        console.error('SSO generate error:', error);
+        res.status(500).json({ error: 'Failed to generate SSO token' });
       }
-
-      res.status(200).json({ success: true, ssoToken });
     });
 
     // Validate SSO token and set cookie for this domain (using GET to work with sameSite: lax)
@@ -625,16 +646,22 @@ AppDataSource.initialize()
         return;
       }
 
-      const tokenData = ssoTokens.get(ssoToken);
-      if (!tokenData || tokenData.expiresAt < new Date()) {
-        ssoTokens.delete(ssoToken);
-        res.status(401).json({ error: 'Invalid or expired SSO token' });
-        return;
-      }
-
-      ssoTokens.delete(ssoToken); // One-time use
-
       try {
+        // Find token in database
+        const tokenData = await ssoTokenRepository.findOne({ where: { token: ssoToken } });
+
+        if (!tokenData || tokenData.expiresAt < new Date()) {
+          // Delete expired token if exists
+          if (tokenData) {
+            await ssoTokenRepository.delete(tokenData.id);
+          }
+          res.status(401).json({ error: 'Invalid or expired SSO token' });
+          return;
+        }
+
+        // Delete token (one-time use)
+        await ssoTokenRepository.delete(tokenData.id);
+
         const session = await sessionRepository.findOne({
           where: { token: tokenData.sessionToken },
           relations: ['user'],

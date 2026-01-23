@@ -59,6 +59,7 @@ __turbopack_context__.v({
 "use strict";
 
 // Domain configuration (separate domains like google.com and youtube.com)
+// Use environment variables for production, fallback to local dev URLs
 __turbopack_context__.s([
     "API_URL",
     ()=>API_URL,
@@ -79,22 +80,34 @@ __turbopack_context__.s([
     "isDeepak2",
     ()=>isDeepak2
 ]);
-const DEEPAK1_URL = 'http://deepak-1.com:3000';
-const DEEPAK2_URL = 'http://deepak-2.com:3001';
-const API_URL = 'http://deepak-1.com:5000';
+const DEEPAK1_URL = process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://deepak-1.com:3000';
+const DEEPAK2_URL = process.env.NEXT_PUBLIC_FRONTEND_URL_2 || 'http://deepak-2.com:3001';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://deepak-1.com:5000';
+// Extract hostname from URL for dynamic domain matching
+function getHostnameFromUrl(url) {
+    try {
+        return new URL(url).hostname;
+    } catch  {
+        return '';
+    }
+}
 function getApiBaseUrl() {
     return API_URL;
 }
 function getCurrentDomain() {
-    if ("TURBOPACK compile-time truthy", 1) return 'deepak-1.com';
+    if ("TURBOPACK compile-time truthy", 1) return getHostnameFromUrl(DEEPAK1_URL);
     //TURBOPACK unreachable
     ;
 }
 function isDeepak1() {
-    return getCurrentDomain() === 'deepak-1.com';
+    const currentDomain = getCurrentDomain();
+    const deepak1Domain = getHostnameFromUrl(DEEPAK1_URL);
+    return currentDomain === deepak1Domain;
 }
 function isDeepak2() {
-    return getCurrentDomain() === 'deepak-2.com';
+    const currentDomain = getCurrentDomain();
+    const deepak2Domain = getHostnameFromUrl(DEEPAK2_URL);
+    return currentDomain === deepak2Domain;
 }
 function getDeepak1Url(path = '') {
     return `${DEEPAK1_URL}${path}`;
