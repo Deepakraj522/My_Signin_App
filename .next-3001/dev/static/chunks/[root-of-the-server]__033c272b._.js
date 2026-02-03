@@ -474,6 +474,7 @@ __turbopack_context__.v({
   "errorMessage": "Profile-module__2c4ImG__errorMessage",
   "form": "Profile-module__2c4ImG__form",
   "grid": "Profile-module__2c4ImG__grid",
+  "homeButton": "Profile-module__2c4ImG__homeButton",
   "infoItem": "Profile-module__2c4ImG__infoItem",
   "infoLabel": "Profile-module__2c4ImG__infoLabel",
   "infoValue": "Profile-module__2c4ImG__infoValue",
@@ -520,9 +521,9 @@ __turbopack_context__.s([
     ()=>isDeepak2
 ]);
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$polyfills$2f$process$2e$js__$5b$client$5d$__$28$ecmascript$29$__ = /*#__PURE__*/ __turbopack_context__.i("[project]/node_modules/next/dist/build/polyfills/process.js [client] (ecmascript)");
-const DEEPAK1_URL = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$polyfills$2f$process$2e$js__$5b$client$5d$__$28$ecmascript$29$__["default"].env.NEXT_PUBLIC_FRONTEND_URL || 'http://deepak-1.com:3000';
-const DEEPAK2_URL = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$polyfills$2f$process$2e$js__$5b$client$5d$__$28$ecmascript$29$__["default"].env.NEXT_PUBLIC_FRONTEND_URL_2 || 'http://deepak-2.com:3001';
-const API_URL = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$polyfills$2f$process$2e$js__$5b$client$5d$__$28$ecmascript$29$__["default"].env.NEXT_PUBLIC_API_URL || 'http://deepak-1.com:5000';
+const DEEPAK1_URL = ("TURBOPACK compile-time value", "http://deepak-1.com:3000") || 'http://deepak-1.com:3000';
+const DEEPAK2_URL = ("TURBOPACK compile-time value", "http://deepak-2.com:3001") || 'http://deepak-2.com:3001';
+const API_URL = ("TURBOPACK compile-time value", "http://deepak-1.com:5000") || 'http://deepak-1.com:5000';
 // Extract hostname from URL for dynamic domain matching
 function getHostnameFromUrl(url) {
     try {
@@ -879,7 +880,7 @@ function Profile() {
                         children: [
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                 className: __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$styles$2f$Profile$2e$module$2e$css__$5b$client$5d$__$28$css__module$29$__["default"].logo,
-                                children: "MyApp"
+                                children: "ChampAI"
                             }, void 0, false, {
                                 fileName: "[project]/src/pages/profile.tsx",
                                 lineNumber: 281,
@@ -888,6 +889,15 @@ function Profile() {
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                 className: __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$styles$2f$Profile$2e$module$2e$css__$5b$client$5d$__$28$css__module$29$__["default"].navRight,
                                 children: [
+                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
+                                        onClick: ()=>router.push('/home'),
+                                        className: __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$styles$2f$Profile$2e$module$2e$css__$5b$client$5d$__$28$css__module$29$__["default"].homeButton,
+                                        children: "Home"
+                                    }, void 0, false, {
+                                        fileName: "[project]/src/pages/profile.tsx",
+                                        lineNumber: 283,
+                                        columnNumber: 13
+                                    }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                         className: __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$styles$2f$Profile$2e$module$2e$css__$5b$client$5d$__$28$css__module$29$__["default"].welcomeText,
                                         children: [
@@ -896,13 +906,13 @@ function Profile() {
                                                 children: user.username
                                             }, void 0, false, {
                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                lineNumber: 284,
+                                                lineNumber: 287,
                                                 columnNumber: 24
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/pages/profile.tsx",
-                                        lineNumber: 283,
+                                        lineNumber: 286,
                                         columnNumber: 13
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -911,7 +921,7 @@ function Profile() {
                                         children: "Logout"
                                     }, void 0, false, {
                                         fileName: "[project]/src/pages/profile.tsx",
-                                        lineNumber: 286,
+                                        lineNumber: 289,
                                         columnNumber: 13
                                     }, this)
                                 ]
@@ -934,7 +944,7 @@ function Profile() {
                                 children: "Account Settings"
                             }, void 0, false, {
                                 fileName: "[project]/src/pages/profile.tsx",
-                                lineNumber: 293,
+                                lineNumber: 296,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -951,7 +961,7 @@ function Profile() {
                                                         children: "Profile Information"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 298,
+                                                        lineNumber: 301,
                                                         columnNumber: 17
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -962,7 +972,7 @@ function Profile() {
                                                                 children: "Username"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 300,
+                                                                lineNumber: 303,
                                                                 columnNumber: 19
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -970,13 +980,13 @@ function Profile() {
                                                                 children: user.username
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 301,
+                                                                lineNumber: 304,
                                                                 columnNumber: 19
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 299,
+                                                        lineNumber: 302,
                                                         columnNumber: 17
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -987,7 +997,7 @@ function Profile() {
                                                                 children: "Member Since"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 304,
+                                                                lineNumber: 307,
                                                                 columnNumber: 19
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -995,13 +1005,13 @@ function Profile() {
                                                                 children: new Date(user.created_at).toLocaleDateString()
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 305,
+                                                                lineNumber: 308,
                                                                 columnNumber: 19
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 303,
+                                                        lineNumber: 306,
                                                         columnNumber: 17
                                                     }, this),
                                                     user.last_login && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1012,7 +1022,7 @@ function Profile() {
                                                                 children: "Last Login"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 311,
+                                                                lineNumber: 314,
                                                                 columnNumber: 21
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1020,19 +1030,19 @@ function Profile() {
                                                                 children: new Date(user.last_login).toLocaleString()
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 312,
+                                                                lineNumber: 315,
                                                                 columnNumber: 21
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 310,
+                                                        lineNumber: 313,
                                                         columnNumber: 19
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                lineNumber: 297,
+                                                lineNumber: 300,
                                                 columnNumber: 15
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1043,7 +1053,7 @@ function Profile() {
                                                         children: "Settings"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 320,
+                                                        lineNumber: 323,
                                                         columnNumber: 17
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1055,7 +1065,7 @@ function Profile() {
                                                         children: "Change Username"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 321,
+                                                        lineNumber: 324,
                                                         columnNumber: 17
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1067,19 +1077,19 @@ function Profile() {
                                                         children: "Change Password"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 327,
+                                                        lineNumber: 330,
                                                         columnNumber: 17
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                lineNumber: 319,
+                                                lineNumber: 322,
                                                 columnNumber: 15
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/pages/profile.tsx",
-                                        lineNumber: 296,
+                                        lineNumber: 299,
                                         columnNumber: 13
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1093,7 +1103,7 @@ function Profile() {
                                                         children: "Change Username"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 339,
+                                                        lineNumber: 342,
                                                         columnNumber: 19
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -1109,7 +1119,7 @@ function Profile() {
                                                                         children: "Current Username"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 342,
+                                                                        lineNumber: 345,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1120,13 +1130,13 @@ function Profile() {
                                                                         disabled: true
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 345,
+                                                                        lineNumber: 348,
                                                                         columnNumber: 23
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 341,
+                                                                lineNumber: 344,
                                                                 columnNumber: 21
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1138,7 +1148,7 @@ function Profile() {
                                                                         children: "New Username"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 355,
+                                                                        lineNumber: 358,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1155,7 +1165,7 @@ function Profile() {
                                                                         })
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 358,
+                                                                        lineNumber: 361,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     usernameForm.formState.errors.newUsername && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1163,13 +1173,13 @@ function Profile() {
                                                                         children: usernameForm.formState.errors.newUsername.message
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 369,
+                                                                        lineNumber: 372,
                                                                         columnNumber: 25
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 354,
+                                                                lineNumber: 357,
                                                                 columnNumber: 21
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1179,13 +1189,13 @@ function Profile() {
                                                                 children: isLoading ? "Updating..." : "Update Username"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 373,
+                                                                lineNumber: 376,
                                                                 columnNumber: 21
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 340,
+                                                        lineNumber: 343,
                                                         columnNumber: 19
                                                     }, this),
                                                     message && activeSection === "username" && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1193,13 +1203,13 @@ function Profile() {
                                                         children: message
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 379,
+                                                        lineNumber: 382,
                                                         columnNumber: 21
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                lineNumber: 338,
+                                                lineNumber: 341,
                                                 columnNumber: 17
                                             }, this),
                                             activeSection === "password" && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1210,7 +1220,7 @@ function Profile() {
                                                         children: "Change Password"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 388,
+                                                        lineNumber: 391,
                                                         columnNumber: 19
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -1226,7 +1236,7 @@ function Profile() {
                                                                         children: "Current Password"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 391,
+                                                                        lineNumber: 394,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1239,7 +1249,7 @@ function Profile() {
                                                                         })
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 394,
+                                                                        lineNumber: 397,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     passwordForm.formState.errors.currentPassword && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1247,13 +1257,13 @@ function Profile() {
                                                                         children: passwordForm.formState.errors.currentPassword.message
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 404,
+                                                                        lineNumber: 407,
                                                                         columnNumber: 25
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 390,
+                                                                lineNumber: 393,
                                                                 columnNumber: 21
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1265,7 +1275,7 @@ function Profile() {
                                                                         children: "New Password"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 409,
+                                                                        lineNumber: 412,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1282,7 +1292,7 @@ function Profile() {
                                                                         })
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 412,
+                                                                        lineNumber: 415,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     passwordForm.formState.errors.newPassword && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1290,13 +1300,13 @@ function Profile() {
                                                                         children: passwordForm.formState.errors.newPassword.message
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 423,
+                                                                        lineNumber: 426,
                                                                         columnNumber: 25
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 408,
+                                                                lineNumber: 411,
                                                                 columnNumber: 21
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1308,7 +1318,7 @@ function Profile() {
                                                                         children: "Confirm New Password"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 428,
+                                                                        lineNumber: 431,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1322,7 +1332,7 @@ function Profile() {
                                                                         })
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 431,
+                                                                        lineNumber: 434,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     passwordForm.formState.errors.confirmPassword && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1330,13 +1340,13 @@ function Profile() {
                                                                         children: passwordForm.formState.errors.confirmPassword.message
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                                        lineNumber: 442,
+                                                                        lineNumber: 445,
                                                                         columnNumber: 25
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 427,
+                                                                lineNumber: 430,
                                                                 columnNumber: 21
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1346,13 +1356,13 @@ function Profile() {
                                                                 children: isLoading ? "Updating..." : "Update Password"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                                lineNumber: 446,
+                                                                lineNumber: 449,
                                                                 columnNumber: 21
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 389,
+                                                        lineNumber: 392,
                                                         columnNumber: 19
                                                     }, this),
                                                     message && activeSection === "password" && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1360,31 +1370,31 @@ function Profile() {
                                                         children: message
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/pages/profile.tsx",
-                                                        lineNumber: 452,
+                                                        lineNumber: 455,
                                                         columnNumber: 21
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/pages/profile.tsx",
-                                                lineNumber: 387,
+                                                lineNumber: 390,
                                                 columnNumber: 17
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/pages/profile.tsx",
-                                        lineNumber: 336,
+                                        lineNumber: 339,
                                         columnNumber: 13
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/pages/profile.tsx",
-                                lineNumber: 295,
+                                lineNumber: 298,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/pages/profile.tsx",
-                        lineNumber: 292,
+                        lineNumber: 295,
                         columnNumber: 9
                     }, this)
                 ]

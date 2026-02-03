@@ -1,193 +1,32 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import axios from "axios";
-import styles from "@/styles/Home.module.css";
 import { getApiBaseUrl } from "@/utils/api";
 
 axios.defaults.withCredentials = true;
 
-interface LoginForm {
-  username: string;
-  password: string;
-}
-
-export default function Home() {
-  const [message, setMessage] = useState<string>("");
-  const [isError, setIsError] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+export default function LandingPage() {
+  const router = useRouter();
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [returnUrl, setReturnUrl] = useState<string | null>(null);
-  const [needsVerification, setNeedsVerification] = useState(false);
-  const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
-  const [isResending, setIsResending] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginForm>();
 
   useEffect(() => {
-    // Get query params
-    const params = new URLSearchParams(window.location.search);
-    const returnUrlParam = params.get('returnUrl');
-    const verified = params.get('verified');
-    const error = params.get('error');
-
-    if (returnUrlParam) {
-      setReturnUrl(returnUrlParam);
+    // Check if already logged in via localStorage first (prevents redirect loop)
+    const storedUsername = localStorage.getItem('username');
+    if (storedUsername) {
+      // User is logged in, redirect to home
+      window.location.href = '/home';
+      return;
     }
-
-    // Handle verification success
-    if (verified === 'true') {
-      setIsError(false);
-      setMessage('Email verified successfully! You can now sign in.');
-      // Clean up URL
-      window.history.replaceState({}, '', '/');
-    }
-
-    // Handle verification errors
-    if (error) {
-      setIsError(true);
-      switch (error) {
-        case 'invalid_token':
-          setMessage('Invalid verification link. Please request a new one.');
-          break;
-        case 'token_expired':
-          setMessage('Verification link has expired. Please request a new one.');
-          break;
-        case 'verification_failed':
-          setMessage('Verification failed. Please try again.');
-          break;
-        case 'auth_failed':
-          setMessage('Authentication failed. Please try again.');
-          break;
-        default:
-          setMessage('An error occurred. Please try again.');
-      }
-      // Clean up URL
-      window.history.replaceState({}, '', '/');
-    }
-
-    // Check if already logged in
-    checkAuth(returnUrlParam);
-  }, []);
-
-  const checkAuth = async (returnUrlParam: string | null) => {
-    try {
-      const response = await axios.get(`${getApiBaseUrl()}/api/sso/check`, { timeout: 5000 });
-      if (response.data.authenticated) {
-        // Already logged in
-        if (returnUrlParam) {
-          // Generate SSO token and redirect back
-          await redirectWithSSOToken(returnUrlParam);
-          return; // Don't set isCheckingAuth false, we're redirecting
-        } else {
-          // Go to profile on this domain
-          window.location.href = '/profile';
-          return;
-        }
-      }
-    } catch (error) {
-      console.error('Auth check error:', error);
-    }
-    // Not authenticated or error - show login form
+    // No localStorage, show landing page
     setIsCheckingAuth(false);
-  };
-
-  const redirectWithSSOToken = async (targetUrl: string) => {
-    try {
-      const response = await axios.post(`${getApiBaseUrl()}/api/sso/generate`, {}, { timeout: 5000 });
-      if (response.data.success) {
-        // Parse URL and remove any existing ssoToken to avoid conflicts
-        const url = new URL(targetUrl);
-        url.search = ''; // Clear all query params
-        url.searchParams.set('ssoToken', response.data.ssoToken);
-        window.location.href = url.toString();
-      } else {
-        // Failed to generate token, show login form
-        setIsCheckingAuth(false);
-      }
-    } catch (error) {
-      console.error('SSO token generation error:', error);
-      // Failed, show login form instead of redirecting to profile
-      setIsCheckingAuth(false);
-    }
-  };
-
-  const onSubmit = async (data: LoginForm) => {
-    setIsLoading(true);
-    setMessage("");
-
-    try {
-      const response = await axios.post(`${getApiBaseUrl()}/api/login`, data);
-
-      if (response.data.success) {
-        setIsError(false);
-        localStorage.setItem("username", data.username);
-        // Store session token for cross-site logout
-        if (response.data.sessionToken) {
-          localStorage.setItem("sessionToken", response.data.sessionToken);
-        }
-
-        if (returnUrl) {
-          setMessage("Login successful! Redirecting...");
-          setTimeout(() => redirectWithSSOToken(returnUrl), 500);
-        } else {
-          setMessage("Login successful! Redirecting to profile...");
-          setTimeout(() => {
-            window.location.href = "/profile";
-          }, 1000);
-        }
-      }
-    } catch (error) {
-      setIsError(true);
-      if (axios.isAxiosError(error)) {
-        if (error.response?.status === 401) {
-          setMessage("Invalid username or password");
-        } else if (error.response?.status === 403 && error.response?.data?.needsVerification) {
-          // User needs to verify email
-          setNeedsVerification(true);
-          setVerificationEmail(error.response.data.email);
-          setMessage("Please verify your email before logging in.");
-        } else {
-          setMessage(error.response?.data?.error || "An error occurred. Please try again.");
-        }
-      } else {
-        setMessage("An error occurred. Please try again.");
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Resend verification email
-  const handleResendVerification = async () => {
-    if (!verificationEmail) return;
-
-    setIsResending(true);
-    try {
-      await axios.post(`${getApiBaseUrl()}/api/resend-verification`, {
-        email: verificationEmail
-      });
-      setIsError(false);
-      setMessage("Verification email sent! Please check your inbox.");
-    } catch (error) {
-      setIsError(true);
-      setMessage("Failed to resend verification email. Please try again.");
-    } finally {
-      setIsResending(false);
-    }
-  };
+  }, []);
 
   if (isCheckingAuth) {
     return (
-      <div className={styles.page}>
-        <main className={styles.main}>
-          <p>Checking authentication...</p>
-        </main>
+      <div style={styles.loadingContainer}>
+        <p style={styles.loadingText}>Loading...</p>
       </div>
     );
   }
@@ -195,124 +34,231 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>Sign In</title>
-        <meta name="description" content="Sign in to your account" />
+        <title>ChampAI - AI UI Generator</title>
+        <meta name="description" content="Create beautiful single-page UIs with AI" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/favicon.ico" />
       </Head>
-      <div className={styles.page}>
-        <main className={styles.main}>
-          <div className={styles.formContainer}>
-            <h1 className={styles.title}>Sign In</h1>
 
-            {returnUrl && (
-              <p style={{ fontSize: '0.85rem', color: '#4a9eff', marginBottom: '1rem' }}>
-                Sign in to continue to the other site
-              </p>
-            )}
+      <div style={styles.page}>
+        {/* Header */}
+        <header style={styles.header}>
+          <h1 style={styles.logo}>ChampAI</h1>
+          <nav style={styles.nav}>
+            <Link href="/signin" style={styles.navLink}>Sign In</Link>
+            <Link href="/signup" style={styles.navButtonPrimary}>Get Started</Link>
+          </nav>
+        </header>
 
-            {/* Google Sign-In Button */}
-            <button
-              type="button"
-              onClick={() => {
-                const googleAuthUrl = returnUrl
-                  ? `${getApiBaseUrl()}/api/auth/google?returnUrl=${encodeURIComponent(returnUrl)}`
-                  : `${getApiBaseUrl()}/api/auth/google`;
-                window.location.href = googleAuthUrl;
-              }}
-              className={styles.googleButton}
-            >
-              <svg className={styles.googleIcon} viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                />
-              </svg>
-              Continue with Google
-            </button>
-
-            <div className={styles.divider}>
-              <span className={styles.dividerLine}></span>
-              <span className={styles.dividerText}>or</span>
-              <span className={styles.dividerLine}></span>
-            </div>
-
-            <form onSubmit={handleSubmit(onSubmit)} className={styles.form}>
-              <div className={styles.inputGroup}>
-                <label htmlFor="username" className={styles.label}>
-                  Username
-                </label>
-                <input
-                  id="username"
-                  type="text"
-                  className={styles.input}
-                  {...register("username", { required: "Username is required" })}
-                />
-                {errors.username && (
-                  <span className={styles.error}>{errors.username.message}</span>
-                )}
-              </div>
-
-              <div className={styles.inputGroup}>
-                <label htmlFor="password" className={styles.label}>
-                  Password
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  className={styles.input}
-                  {...register("password", { required: "Password is required" })}
-                />
-                {errors.password && (
-                  <span className={styles.error}>{errors.password.message}</span>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                className={styles.button}
-                disabled={isLoading}
-              >
-                {isLoading ? "Signing in..." : "Sign In"}
-              </button>
-            </form>
-
-            {message && (
-              <p className={isError ? styles.errorMessage : styles.successMessage}>
-                {message}
-              </p>
-            )}
-
-            {needsVerification && verificationEmail && (
-              <button
-                type="button"
-                onClick={handleResendVerification}
-                disabled={isResending}
-                className={styles.button}
-                style={{ marginTop: '0.5rem', backgroundColor: '#6c757d' }}
-              >
-                {isResending ? "Sending..." : "Resend Verification Email"}
-              </button>
-            )}
-
-            <p className={styles.linkText}>
-              Don&apos;t have an account? <Link href="/signup" className={styles.link}>Sign Up</Link>
+        {/* Hero Section */}
+        <main style={styles.main}>
+          <div style={styles.heroContent}>
+            <h2 style={styles.heroTitle}>
+              Create Beautiful UIs<br />
+              <span style={styles.heroGradient}>With Just Words</span>
+            </h2>
+            <p style={styles.heroSubtitle}>
+              Describe your page in plain English. Our AI generates stunning,
+              production-ready single-page designs instantly.
             </p>
+            <div style={styles.heroCTA}>
+              <Link href="/signup" style={styles.ctaButton}>
+                Start Creating Free
+              </Link>
+              <Link href="/signin" style={styles.ctaButtonSecondary}>
+                Sign In
+              </Link>
+            </div>
+          </div>
+
+          {/* Feature Cards */}
+          <div style={styles.features}>
+            <div style={styles.featureCard}>
+              <div style={styles.featureIcon}>AI</div>
+              <h3 style={styles.featureTitle}>AI-Powered</h3>
+              <p style={styles.featureText}>Describe what you want, AI creates it</p>
+            </div>
+            <div style={styles.featureCard}>
+              <div style={styles.featureIcon}>JSON</div>
+              <h3 style={styles.featureTitle}>JSON Output</h3>
+              <p style={styles.featureText}>Export clean, structured JSON code</p>
+            </div>
+            <div style={styles.featureCard}>
+              <div style={styles.featureIcon}>Edit</div>
+              <h3 style={styles.featureTitle}>Easy Editing</h3>
+              <p style={styles.featureText}>Refine your design with chat</p>
+            </div>
           </div>
         </main>
+
+        {/* Footer */}
+        <footer style={styles.footer}>
+          <p style={styles.footerText}>Built with Next.js & DeepSeek AI</p>
+        </footer>
       </div>
     </>
   );
 }
+
+// Styles
+const styles: { [key: string]: React.CSSProperties } = {
+  loadingContainer: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: '100vh',
+    backgroundColor: '#0a0a0a',
+  },
+  loadingText: {
+    color: '#fff',
+    fontSize: '16px',
+  },
+  page: {
+    minHeight: '100vh',
+    backgroundColor: '#0a0a0a',
+    color: '#ffffff',
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  },
+
+  // Header
+  header: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '20px 40px',
+    borderBottom: '1px solid rgba(255,255,255,0.1)',
+  },
+  logo: {
+    margin: 0,
+    fontSize: '24px',
+    fontWeight: 700,
+    background: 'linear-gradient(135deg, #667eea, #764ba2)',
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+  },
+  nav: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '16px',
+  },
+  navLink: {
+    color: 'rgba(255,255,255,0.7)',
+    textDecoration: 'none',
+    fontSize: '14px',
+    padding: '8px 16px',
+    borderRadius: '8px',
+    transition: 'color 0.2s',
+  },
+  navButtonPrimary: {
+    backgroundColor: '#667eea',
+    color: '#fff',
+    textDecoration: 'none',
+    fontSize: '14px',
+    padding: '10px 20px',
+    borderRadius: '8px',
+    fontWeight: 500,
+  },
+
+  // Main
+  main: {
+    maxWidth: '1000px',
+    margin: '0 auto',
+    padding: '80px 40px',
+    textAlign: 'center',
+  },
+  heroContent: {
+    marginBottom: '80px',
+  },
+  heroTitle: {
+    fontSize: '48px',
+    fontWeight: 700,
+    lineHeight: 1.2,
+    marginBottom: '24px',
+  },
+  heroGradient: {
+    background: 'linear-gradient(135deg, #667eea, #764ba2)',
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
+  },
+  heroSubtitle: {
+    fontSize: '18px',
+    color: 'rgba(255,255,255,0.6)',
+    maxWidth: '600px',
+    margin: '0 auto 40px',
+    lineHeight: 1.6,
+  },
+  heroCTA: {
+    display: 'flex',
+    gap: '16px',
+    justifyContent: 'center',
+  },
+  ctaButton: {
+    backgroundColor: '#667eea',
+    color: '#fff',
+    textDecoration: 'none',
+    fontSize: '16px',
+    padding: '14px 32px',
+    borderRadius: '10px',
+    fontWeight: 600,
+    transition: 'transform 0.2s',
+  },
+  ctaButtonSecondary: {
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    color: '#fff',
+    textDecoration: 'none',
+    fontSize: '16px',
+    padding: '14px 32px',
+    borderRadius: '10px',
+    fontWeight: 500,
+    border: '1px solid rgba(255,255,255,0.2)',
+  },
+
+  // Features
+  features: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, 1fr)',
+    gap: '24px',
+  },
+  featureCard: {
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    border: '1px solid rgba(255,255,255,0.1)',
+    borderRadius: '16px',
+    padding: '32px 24px',
+    textAlign: 'center',
+  },
+  featureIcon: {
+    width: '48px',
+    height: '48px',
+    margin: '0 auto 16px',
+    borderRadius: '12px',
+    backgroundColor: 'rgba(102,126,234,0.2)',
+    color: '#667eea',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '14px',
+    fontWeight: 700,
+  },
+  featureTitle: {
+    fontSize: '18px',
+    fontWeight: 600,
+    marginBottom: '8px',
+  },
+  featureText: {
+    fontSize: '14px',
+    color: 'rgba(255,255,255,0.5)',
+    margin: 0,
+  },
+
+  // Footer
+  footer: {
+    textAlign: 'center',
+    padding: '40px',
+    borderTop: '1px solid rgba(255,255,255,0.1)',
+  },
+  footerText: {
+    color: 'rgba(255,255,255,0.4)',
+    fontSize: '13px',
+    margin: 0,
+  },
+};

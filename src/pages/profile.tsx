@@ -278,8 +278,11 @@ export default function Profile() {
 
       <div className={styles.container}>
         <nav className={styles.navbar}>
-          <div className={styles.logo}>MyApp</div>
+          <div className={styles.logo}>ChampAI</div>
           <div className={styles.navRight}>
+            <button onClick={() => router.push('/home')} className={styles.homeButton}>
+              Home
+            </button>
             <span className={styles.welcomeText}>
               Welcome, <strong>{user.username}</strong>
             </span>

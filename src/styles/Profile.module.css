@@ -52,6 +52,22 @@
   background-color: #c82333;
 }
 
+.homeButton {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 6px;
+  background-color: #667eea;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.homeButton:hover {
+  background-color: #5a6fd6;
+}
+
 .main {
   max-width: 1200px;
   margin: 0 auto;

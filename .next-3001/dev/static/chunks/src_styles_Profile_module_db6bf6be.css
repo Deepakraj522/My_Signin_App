@@ -53,6 +53,22 @@
   background-color: #c82333;
 }
 
+.Profile-module__2c4ImG__homeButton {
+  color: #fff;
+  cursor: pointer;
+  background-color: #667eea;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color .2s;
+}
+
+.Profile-module__2c4ImG__homeButton:hover {
+  background-color: #5a6fd6;
+}
+
 .Profile-module__2c4ImG__main {
   max-width: 1200px;
   margin: 0 auto;

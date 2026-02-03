@@ -5,6 +5,9 @@ import { ActivityLog } from './entities/ActivityLog.js';
 import { Session } from './entities/Session.js';
 import { EmailVerificationToken } from './entities/EmailVerificationToken.js';
 import { SSOToken } from './entities/SSOToken.js';
+import { Chat } from './entities/Chat.js';
+import { ChatMessage } from './entities/ChatMessage.js';
+import { GeneratedUI } from './entities/GeneratedUI.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -30,7 +33,7 @@ export const AppDataSource = new DataSource({
   database: process.env.MYSQLDATABASE || process.env.DB_NAME || 'mysignin',
   synchronize: false,
   logging: process.env.NODE_ENV !== 'production',
-  entities: [User, ActivityLog, Session, EmailVerificationToken, SSOToken],
+  entities: [User, ActivityLog, Session, EmailVerificationToken, SSOToken, Chat, ChatMessage, GeneratedUI],
   migrations: [migrationsPath],
   migrationsTableName: 'migrations',
 });

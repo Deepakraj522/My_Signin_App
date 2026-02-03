@@ -77,7 +77,8 @@ export default function Signup() {
             <button
               type="button"
               onClick={() => {
-                window.location.href = `${getApiBaseUrl()}/api/auth/google`;
+                const returnUrl = encodeURIComponent(`${window.location.origin}/home`);
+                window.location.href = `${getApiBaseUrl()}/api/auth/google?returnUrl=${returnUrl}`;
               }}
               className={styles.googleButton}
             >
@@ -207,7 +208,10 @@ export default function Signup() {
             )}
 
             <p className={styles.linkText}>
-              Already have an account? <Link href="/" className={styles.link}>Sign In</Link>
+              Already have an account? <Link href="/signin" className={styles.link}>Sign In</Link>
+            </p>
+            <p className={styles.linkText} style={{ marginTop: '0.5rem' }}>
+              <Link href="/" className={styles.link}>Back to Home</Link>
             </p>
           </div>
         </main>

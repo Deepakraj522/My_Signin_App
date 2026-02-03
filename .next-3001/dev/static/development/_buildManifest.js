@@ -1,7 +1,4 @@
 self.__BUILD_MANIFEST = {
-  "/": [
-    "static/chunks/pages/index.js"
-  ],
   "/profile": [
     "static/chunks/pages/profile.js"
   ],
@@ -14,8 +11,8 @@ self.__BUILD_MANIFEST = {
     "/",
     "/_app",
     "/_error",
-    "/api/hello",
     "/profile",
+    "/signin",
     "/signup",
     "/verify-email"
   ]

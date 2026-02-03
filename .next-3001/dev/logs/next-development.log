@@ -1,3 +1,10 @@
-[00:00:00.960] Server  LOG     ✓ Ready in 722ms
-[00:00:28.641] Server  WARN    ⚠ Blocked cross-origin request from deepak-2.com to /_next/* resource. To allow this, configure "allowedDevOrigins" in next.config
+[00:00:00.850] Server  LOG     
+[00:00:00.851] Server  LOG       We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+[00:00:00.851] Server  LOG       The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+
+[00:00:00.851] Server  LOG       	- include was updated to add '.next-3001/types/**/*.ts'
+[00:00:00.851] Server  LOG       	- include was updated to add '.next-3001/dev/types/**/*.ts'
+[00:00:00.852] Server  LOG     
+[00:00:00.966] Server  LOG     ✓ Ready in 732ms
+[00:00:06.437] Server  WARN    ⚠ Blocked cross-origin request from deepak-2.com to /_next/* resource. To allow this, configure "allowedDevOrigins" in next.config
 Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
