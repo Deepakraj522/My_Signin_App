@@ -34,6 +34,7 @@ export default function HomePage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [streamStatus, setStreamStatus] = useState<string | null>(null);
   const [uiDocument, setUiDocument] = useState<UIDocumentType | null>(null);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -292,12 +293,14 @@ export default function HomePage() {
     setInputValue('');
     setIsLoading(true);
     setError(null);
+    setStreamStatus(null);
 
     const tempUserMsg: Message = { id: Date.now(), role: 'user', content: userContent };
     setMessages(prev => [...prev, tempUserMsg]);
 
     try {
-      console.log('Sending message to:', `${API_URL}/api/chats/${chatId}/messages`);
+      const startTime = performance.now();
+      console.log('[TIMING] Sending message to:', `${API_URL}/api/chats/${chatId}/messages`);
 
       const response = await fetch(`${API_URL}/api/chats/${chatId}/messages`, {
         method: 'POST',
@@ -306,6 +309,7 @@ export default function HomePage() {
         body: JSON.stringify({ content: userContent }),
       });
 
+      console.log('[TIMING] Response started after', (performance.now() - startTime).toFixed(0), 'ms');
       console.log('Response status:', response.status);
 
       if (!response.ok) {
@@ -315,43 +319,114 @@ export default function HomePage() {
         return;
       }
 
-      const data = await response.json();
-      console.log('API Response success:', data.success);
-      console.log('API Response has UI:', !!data.ui);
-      console.log('API Response has message:', !!data.message);
+      // Check if response is SSE stream
+      const contentType = response.headers.get('content-type');
 
-      if (data.ui) {
-        console.log('Setting UI document with', data.ui.blocks?.length, 'blocks');
-        setUiDocument(data.ui);
-        setSelectedBlockId(null);
-        // Refresh chat list
-        const chatsRes = await fetch(`${API_URL}/api/chats`, { credentials: 'include' });
-        const chatsData = await chatsRes.json();
-        if (chatsData.success) setChats(chatsData.chats);
-      }
+      if (contentType?.includes('text/event-stream')) {
+        // Handle SSE streaming response
+        console.log('Reading SSE stream...');
 
-      if (data.message) {
-        console.log('Setting message:', data.message.role, data.message.content?.slice(0, 50));
+        const reader = response.body?.getReader();
+        const decoder = new TextDecoder();
 
-        if (data.message.role === 'assistant') {
-          // Got assistant response - update with both user and assistant messages
+        if (!reader) {
+          setError('Failed to read response stream');
+          return;
+        }
+
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+
+          if (done) {
+            console.log('[TIMING] Stream complete after', (performance.now() - startTime).toFixed(0), 'ms');
+            break;
+          }
+
+          buffer += decoder.decode(value, { stream: true });
+
+          // Process complete SSE events
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || ''; // Keep incomplete line in buffer
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                console.log('SSE Event:', data.type, data.message || '');
+
+                if (data.type === 'status') {
+                  setStreamStatus(data.message);
+                }
+
+                if (data.type === 'complete' && data.ui) {
+                  console.log('[TIMING] UI received after', (performance.now() - startTime).toFixed(0), 'ms');
+                  console.log('Setting UI document with', data.ui.blocks?.length, 'blocks');
+                  setUiDocument(data.ui);
+                  setSelectedBlockId(null);
+                  setStreamStatus(null);
+
+                  // Update messages with assistant response
+                  if (data.message) {
+                    setMessages(prev => [
+                      ...prev.filter(m => m.id !== tempUserMsg.id),
+                      { id: tempUserMsg.id, role: 'user', content: userContent },
+                      { id: data.message.id, role: 'assistant', content: data.message.content },
+                    ]);
+                  }
+
+                  // Refresh chat list in background
+                  fetch(`${API_URL}/api/chats`, { credentials: 'include' })
+                    .then(res => res.json())
+                    .then(chatsData => {
+                      if (chatsData.success) setChats(chatsData.chats);
+                    })
+                    .catch(err => console.error('Failed to refresh chats:', err));
+                }
+
+                if (data.type === 'error') {
+                  console.log('Error event:', data.error);
+                  setError(data.error);
+                  setStreamStatus(null);
+
+                  // Update messages with error response
+                  if (data.message) {
+                    setMessages(prev => [
+                      ...prev.filter(m => m.id !== tempUserMsg.id),
+                      { id: tempUserMsg.id, role: 'user', content: userContent },
+                      { id: data.message.id, role: 'assistant', content: data.message.content },
+                    ]);
+                  }
+                }
+              } catch (parseErr) {
+                console.error('Failed to parse SSE event:', parseErr, line);
+              }
+            }
+          }
+        }
+      } else {
+        // Handle regular JSON response (fallback)
+        const data = await response.json();
+        console.log('JSON Response success:', data.success);
+
+        if (data.ui) {
+          console.log('[TIMING] Setting UI document after', (performance.now() - startTime).toFixed(0), 'ms');
+          setUiDocument(data.ui);
+          setSelectedBlockId(null);
+        }
+
+        if (data.message) {
           setMessages(prev => [
             ...prev.filter(m => m.id !== tempUserMsg.id),
             { id: tempUserMsg.id, role: 'user', content: userContent },
             { id: data.message.id, role: 'assistant', content: data.message.content },
           ]);
-        } else {
-          // Got user message back (error case) - just update the temp message with real ID
-          setMessages(prev => [
-            ...prev.filter(m => m.id !== tempUserMsg.id),
-            { id: data.message.id, role: 'user', content: userContent },
-          ]);
         }
-      }
 
-      if (data.error) {
-        console.log('Setting error:', data.error);
-        setError(data.error);
+        if (data.error) {
+          setError(data.error);
+        }
       }
 
     } catch (err) {
@@ -359,7 +434,9 @@ export default function HomePage() {
       setError(`Network error: ${err instanceof Error ? err.message : 'Unknown error'}`);
       setMessages(prev => prev.filter(m => m.id !== tempUserMsg.id));
     } finally {
+      console.log('[TIMING] Handler complete');
       setIsLoading(false);
+      setStreamStatus(null);
     }
   };
 
@@ -485,7 +562,7 @@ export default function HomePage() {
               {isLoading && (
                 <div className="message assistant-message">
                   <span className="message-role">AI</span>
-                  <p className="message-content">Generating...</p>
+                  <p className="message-content">{streamStatus || 'Generating...'}</p>
                 </div>
               )}
 
