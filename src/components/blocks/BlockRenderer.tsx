@@ -1,12 +1,19 @@
 'use client';
 
 import React, { CSSProperties } from 'react';
+import { parseMarkdown } from '@/lib/markdown';
 
 // Generic block type for flexibility
 interface GenericBlock {
   id: string;
   type: string;
   [key: string]: unknown;
+}
+
+/** Render text with markdown formatting */
+function MdText({ text, style, tag }: { text: string; style?: CSSProperties; tag?: 'h1' | 'h2' | 'h3' | 'p' | 'span' }) {
+  const Tag = tag || 'span';
+  return <Tag style={style} dangerouslySetInnerHTML={{ __html: parseMarkdown(text) }} />;
 }
 
 interface BlockRendererProps {
@@ -51,8 +58,8 @@ export function BlockRenderer({
 
       return (
         <div style={{ ...containerStyle, ...selectableStyle }} onClick={handleClick}>
-          <h1 style={{ margin: 0, ...nameStyle }}>{String(block.name || '')}</h1>
-          {block.tagline ? <p style={{ margin: '8px 0 0', ...taglineStyle }}>{String(block.tagline)}</p> : null}
+          <MdText text={String(block.name || '')} style={{ margin: 0, ...nameStyle }} tag="h1" />
+          {block.tagline ? <MdText text={String(block.tagline)} style={{ margin: '8px 0 0', ...taglineStyle }} tag="p" /> : null}
         </div>
       );
     }
@@ -61,9 +68,9 @@ export function BlockRenderer({
     case 'text': {
       const style = toStyles(block.style);
       return (
-        <p style={{ margin: 0, ...style, ...selectableStyle }} onClick={handleClick}>
-          {String(block.content || '')}
-        </p>
+        <div style={{ margin: 0, ...style, ...selectableStyle }} onClick={handleClick}>
+          <MdText text={String(block.content || '')} tag="p" style={{ margin: 0, lineHeight: 'inherit', fontSize: 'inherit', color: 'inherit' }} />
+        </div>
       );
     }
 
@@ -75,7 +82,7 @@ export function BlockRenderer({
       return (
         <div style={{ ...containerStyle, ...selectableStyle }} onClick={handleClick}>
           {items.map((tag: unknown, index: number) => (
-            <span key={index} style={tagStyle}>{String(tag)}</span>
+            <MdText key={index} text={String(tag)} style={tagStyle} tag="span" />
           ))}
         </div>
       );
@@ -88,8 +95,8 @@ export function BlockRenderer({
 
       return (
         <div style={{ ...containerStyle, ...selectableStyle }} onClick={handleClick}>
-          <h3 style={{ margin: 0, ...titleStyle }}>{String(block.title || '')}</h3>
-          <p style={{ margin: '8px 0 0', ...contentStyle }}>{String(block.content || '')}</p>
+          <MdText text={String(block.title || '')} style={{ margin: 0, ...titleStyle }} tag="h3" />
+          <MdText text={String(block.content || '')} style={{ margin: '8px 0 0', ...contentStyle }} tag="p" />
         </div>
       );
     }
@@ -119,7 +126,7 @@ export function BlockRenderer({
 
       return (
         <section style={{ ...containerStyle, ...selectableStyle }} onClick={handleClick}>
-          {block.title ? <h2 style={{ margin: '0 0 12px', ...titleStyle }}>{String(block.title)}</h2> : null}
+          {block.title ? <MdText text={String(block.title)} style={{ margin: '0 0 12px', ...titleStyle }} tag="h2" /> : null}
           {children.map((child: GenericBlock) => (
             <BlockRenderer
               key={child.id}
@@ -146,9 +153,8 @@ export function BlockRenderer({
                 href="#"
                 style={{ textDecoration: 'none', display: 'inline-block', ...linkStyle }}
                 onClick={(e) => e.preventDefault()}
-              >
-                {String(link.text || '')}
-              </a>
+                dangerouslySetInnerHTML={{ __html: parseMarkdown(String(link.text || '')) }}
+              />
             );
           })}
         </div>
@@ -169,9 +175,8 @@ export function BlockRenderer({
                 href="#"
                 style={{ textDecoration: 'none', ...socialStyle }}
                 onClick={(e) => e.preventDefault()}
-              >
-                {String(social.platform || '')}
-              </a>
+                dangerouslySetInnerHTML={{ __html: parseMarkdown(String(social.platform || '')) }}
+              />
             );
           })}
         </div>

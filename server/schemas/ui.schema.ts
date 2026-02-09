@@ -84,7 +84,7 @@ const SocialBlockSchema = z.object({
   containerStyle: StyleSchema.optional(),
 });
 
-// 7. GRID block (contains children blocks)
+// 7. GRID block (contains ONLY card children)
 const GridBlockSchema = z.object({
   id: z.string(),
   type: z.literal('grid'),
@@ -93,11 +93,43 @@ const GridBlockSchema = z.object({
   children: z.array(CardBlockSchema).optional(),
 });
 
+// 8. TEXT block (same structure as bio)
+const TextBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('text'),
+  content: z.string(),
+  style: StyleSchema.optional(),
+});
+
+// 9. SECTION block (title + children)
+const SectionBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('section'),
+  title: z.string().optional(),
+  containerStyle: StyleSchema.optional(),
+  titleStyle: StyleSchema.optional(),
+  children: z.array(z.lazy(() => BlockSchema)).optional(),
+});
+
+// 10. DIVIDER block
+const DividerBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('divider'),
+  style: StyleSchema.optional(),
+});
+
+// 11. SPACER block
+const SpacerBlockSchema = z.object({
+  id: z.string(),
+  type: z.literal('spacer'),
+  height: z.string().optional(),
+});
+
 // ===========================================
 // COMBINED BLOCK SCHEMA (any block type)
 // ===========================================
 
-const BlockSchema = z.union([
+const BlockSchema: z.ZodType = z.union([
   HeaderBlockSchema,
   BioBlockSchema,
   TagsBlockSchema,
@@ -105,6 +137,10 @@ const BlockSchema = z.union([
   LinksBlockSchema,
   SocialBlockSchema,
   GridBlockSchema,
+  TextBlockSchema,
+  SectionBlockSchema,
+  DividerBlockSchema,
+  SpacerBlockSchema,
 ]);
 
 // ===========================================
@@ -142,3 +178,7 @@ export type CardBlock = z.infer<typeof CardBlockSchema>;
 export type LinksBlock = z.infer<typeof LinksBlockSchema>;
 export type SocialBlock = z.infer<typeof SocialBlockSchema>;
 export type GridBlock = z.infer<typeof GridBlockSchema>;
+export type TextBlock = z.infer<typeof TextBlockSchema>;
+export type SectionBlock = z.infer<typeof SectionBlockSchema>;
+export type DividerBlock = z.infer<typeof DividerBlockSchema>;
+export type SpacerBlock = z.infer<typeof SpacerBlockSchema>;

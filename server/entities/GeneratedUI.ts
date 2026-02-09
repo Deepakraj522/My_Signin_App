@@ -19,6 +19,9 @@ export class GeneratedUI {
   @Column({ name: 'ui_document', type: 'longtext' })
   uiDocument!: string;
 
+  @Column({ name: 'share_token', type: 'varchar', length: 64, nullable: true, unique: true })
+  shareToken!: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;
 }

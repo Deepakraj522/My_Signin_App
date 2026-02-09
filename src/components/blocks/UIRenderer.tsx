@@ -23,12 +23,14 @@ interface UIDocumentGeneric {
 interface UIRendererProps {
   document: UIDocumentGeneric;
   onBlockClick?: (blockId: string) => void;
+  onPageClick?: () => void;
   selectedBlockId?: string | null;
 }
 
 export function UIRenderer({
   document,
   onBlockClick,
+  onPageClick,
   selectedBlockId,
 }: UIRendererProps) {
   const { page, blocks } = document;
@@ -46,8 +48,14 @@ export function UIRenderer({
     boxSizing: 'border-box',
   };
 
+  const handlePageClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget && onPageClick) {
+      onPageClick();
+    }
+  };
+
   return (
-    <div style={pageStyle}>
+    <div style={pageStyle} onClick={handlePageClick}>
       {blocks.map((block) => (
         <BlockRenderer
           key={block.id}
