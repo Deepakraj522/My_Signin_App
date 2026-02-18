@@ -332,37 +332,65 @@ export default function HomePage() {
       const params = new URLSearchParams(window.location.search);
       const ssoToken = params.get('ssoToken');
 
-      if (ssoToken) {
-        // Clean URL (remove ssoToken)
-        window.history.replaceState({}, '', '/home');
+      // Try to identify the user through multiple methods
+      let resolvedUsername: string | null = null;
 
+      console.log('=== HOME PAGE INIT ===');
+      console.log('ssoToken:', ssoToken ? 'YES' : 'NO');
+      console.log('localStorage.username:', localStorage.getItem('username'));
+
+      // Method 1: SSO token in URL (from OAuth redirect)
+      if (ssoToken) {
+        window.history.replaceState({}, '', '/home');
         try {
-          // Validate ssoToken and get user info
+          console.log('Trying SSO validation...');
           const response = await fetch(`${API_URL}/api/sso/validate?ssoToken=${encodeURIComponent(ssoToken)}`, {
             credentials: 'include',
           });
           const data = await response.json();
-
+          console.log('SSO validate response:', data);
           if (data.success && data.user) {
-            localStorage.setItem('username', data.user.username);
-            setUsername(data.user.username);
-          } else {
-            router.push('/');
-            return;
+            resolvedUsername = data.user.username;
+            console.log('Method 1 (SSO) SUCCESS:', resolvedUsername);
           }
         } catch (err) {
           console.error('SSO validation failed:', err);
-          router.push('/');
-          return;
         }
-      } else {
-        const storedUsername = localStorage.getItem('username');
-        if (!storedUsername) {
-          router.push('/');
-          return;
-        }
-        setUsername(storedUsername);
       }
+
+      // Method 2: localStorage (from form-based login)
+      if (!resolvedUsername) {
+        resolvedUsername = localStorage.getItem('username');
+        if (resolvedUsername) console.log('Method 2 (localStorage) SUCCESS:', resolvedUsername);
+      }
+
+      // Method 3: Session cookie (from Google OAuth - cookie was set by server)
+      if (!resolvedUsername) {
+        try {
+          console.log('Trying session cookie check...');
+          const checkRes = await fetch(`${API_URL}/api/sso/check`, { credentials: 'include' });
+          const checkData = await checkRes.json();
+          console.log('Session check response:', checkData);
+          if (checkData.authenticated && checkData.user) {
+            resolvedUsername = checkData.user.username;
+            console.log('Method 3 (cookie) SUCCESS:', resolvedUsername);
+          }
+        } catch (err) {
+          console.error('Session check failed:', err);
+        }
+      }
+
+      // No user found by any method - redirect to landing
+      if (!resolvedUsername) {
+        console.log('ALL METHODS FAILED - redirecting to landing page');
+        router.push('/');
+        return;
+      }
+
+      // Set username in localStorage and state
+      console.log('User authenticated as:', resolvedUsername);
+      localStorage.setItem('username', resolvedUsername);
+      setUsername(resolvedUsername);
 
       // Restore current chat from localStorage
       const savedChatId = localStorage.getItem('currentChatId');

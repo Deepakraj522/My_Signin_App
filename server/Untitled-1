@@ -1,0 +1,7 @@
+1. https://ai-sdk.dev/  (add it to backend nodejs) + openrouter + streaming response
+2. no manual parsing..... ai sdk tools (use tools)
+3. routes seperate
+
+
+4. add the manual editing option.. like if i select a particular area then i can edit.. change the text.. markdown languages.. and save option
+5. generate link for the ui.. and if i share the link.. the ui must only been seen by the other user..

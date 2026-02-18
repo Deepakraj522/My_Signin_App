@@ -102,6 +102,7 @@ STYLING RULES:
 - Gaps: 6-10px
 - Use rgba() for transparent backgrounds
 - Use linear-gradient() for backgrounds
+- Use hover effects for buttons and links
 
 FORBIDDEN (automatic failure):
 - More than 5 blocks

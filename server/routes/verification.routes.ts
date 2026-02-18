@@ -66,8 +66,8 @@ router.get('/verify-email', async (req: Request, res: Response) => {
 
     console.log(`Email verified for user: ${verificationToken.user.username}`);
 
-    // Redirect to login page with success message
-    res.redirect(`${FRONTEND_URL}/?verified=true`);
+    // Redirect to signin page with success message
+    res.redirect(`${FRONTEND_URL}/signin?verified=true`);
   } catch (error) {
     console.error('Email verification error:', error);
     res.redirect(`${FRONTEND_URL}/?error=verification_failed`);

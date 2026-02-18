@@ -48,7 +48,7 @@ export default function Home() {
       setIsError(false);
       setMessage('Email verified successfully! You can now sign in.');
       // Clean up URL
-      window.history.replaceState({}, '', '/');
+      window.history.replaceState({}, '', '/signin');
     }
 
     // Handle verification errors
@@ -71,7 +71,7 @@ export default function Home() {
           setMessage('An error occurred. Please try again.');
       }
       // Clean up URL
-      window.history.replaceState({}, '', '/');
+      window.history.replaceState({}, '', '/signin');
     }
 
     // Check if already logged in via localStorage (consistent with landing page)
@@ -124,14 +124,17 @@ export default function Home() {
           localStorage.setItem("sessionToken", response.data.sessionToken);
         }
 
-        if (returnUrl) {
-          setMessage("Login successful! Redirecting...");
+        setMessage("Login successful! Redirecting...");
+
+        // Check if returnUrl points to a DIFFERENT origin (cross-domain SSO)
+        const isCrossDomain = returnUrl && !returnUrl.startsWith(window.location.origin);
+        if (isCrossDomain && returnUrl) {
           setTimeout(() => redirectWithSSOToken(returnUrl), 500);
         } else {
-          setMessage("Login successful! Redirecting...");
+          // Same domain - just redirect directly (cookie already set)
           setTimeout(() => {
             window.location.href = "/home";
-          }, 1000);
+          }, 500);
         }
       }
     } catch (error) {
