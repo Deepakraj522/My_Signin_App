@@ -13,6 +13,8 @@ module.exports = {
   moduleNameMapper: {
     // Redirect data-source imports to test version (MUST be before .js stripper)
     '(.*)/data-source(\\.js)?$': '<rootDir>/__tests__/test-data-source',
+    // Redirect redis imports to test version
+    '(.*)/redis(\\.js)?$': '<rootDir>/__tests__/test-redis',
     // Strip .js for all other ESM-style imports
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },

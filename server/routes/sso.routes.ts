@@ -8,6 +8,7 @@ import { Session } from '../entities/Session.js';
 import { SSOToken } from '../entities/SSOToken.js';
 import { authMiddleware } from '../middleware/auth.middleware.js';
 import { generateSSOToken, setSessionCookie, SSO_TOKEN_EXPIRY_SECONDS } from '../utils/session.js';
+import { redis } from '../redis.js';
 
 const router = Router();
 
@@ -28,6 +29,20 @@ router.get('/sso/check', async (req: Request, res: Response) => {
   }
 
   try {
+    // Try Redis first
+    const cached = await redis.get(`session:${token}`);
+    if (cached) {
+      const sessionData = JSON.parse(cached);
+      if (new Date(sessionData.expiresAt) >= new Date()) {
+        res.status(200).json({
+          authenticated: true,
+          user: { id: sessionData.userId, username: sessionData.username },
+        });
+        return;
+      }
+    }
+
+    // Fallback to MySQL
     const session = await sessionRepository.findOne({
       where: { token },
       relations: ['user'],

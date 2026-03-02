@@ -5,6 +5,7 @@
 import { type Express } from 'express';
 import request from 'supertest';
 import { TestDataSource } from './test-data-source.js';
+import { redis } from './test-redis.js';
 import { createApp } from '../app.js';
 import { User } from '../entities/User.js';
 import { Session } from '../entities/Session.js';
@@ -59,6 +60,17 @@ export async function cleanupTestUsers(usernames: string[]): Promise<void> {
     const testUserIds = testUsers.map((u: User) => u.id);
 
     if (testUserIds.length > 0) {
+      // Clean up Redis session keys for test users
+      const sessionRepo = TestDataSource.getRepository(Session);
+      const testSessions = await sessionRepo
+        .createQueryBuilder('session')
+        .where('session.user_id IN (:...ids)', { ids: testUserIds })
+        .getMany();
+      if (testSessions.length > 0) {
+        const redisKeys = testSessions.map((s: Session) => `session:${s.token}`);
+        await redis.del(...redisKeys);
+      }
+
       const chatRepo = TestDataSource.getRepository(Chat);
       const testChats = await chatRepo
         .createQueryBuilder('chat')

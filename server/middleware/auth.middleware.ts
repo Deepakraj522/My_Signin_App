@@ -1,11 +1,14 @@
 /**
  * Authentication middleware
+ * Checks Redis first (fast), falls back to MySQL (backup)
  */
 
 import { Request, Response, NextFunction } from 'express';
 import { AppDataSource } from '../data-source.js';
 import { Session } from '../entities/Session.js';
 import { User } from '../entities/User.js';
+import { redis } from '../redis.js';
+import { SESSION_EXPIRY_SECONDS } from '../utils/session.js';
 
 // Extend Express Request type
 declare global {
@@ -23,8 +26,6 @@ export const authMiddleware = async (
   res: Response,
   next: NextFunction
 ): Promise<void> => {
-  const sessionRepository = AppDataSource.getRepository(Session);
-
   // Try cookie first, then request body (for cross-site where cookie not sent)
   const token = req.cookies?.sessionToken || req.body?.sessionToken;
 
@@ -34,6 +35,28 @@ export const authMiddleware = async (
   }
 
   try {
+    // 1. Try Redis first (fast path)
+    const cached = await redis.get(`session:${token}`);
+
+    if (cached) {
+      const sessionData = JSON.parse(cached);
+
+      // Check expiry
+      if (new Date(sessionData.expiresAt) < new Date()) {
+        await redis.del(`session:${token}`);
+        res.status(401).json({ error: 'Session invalid or expired' });
+        return;
+      }
+
+      // Build user object from cached data
+      req.user = { id: sessionData.userId, username: sessionData.username } as User;
+      req.sessionToken = token;
+      next();
+      return;
+    }
+
+    // 2. Fallback to MySQL (if Redis was cleared/restarted)
+    const sessionRepository = AppDataSource.getRepository(Session);
     const session = await sessionRepository.findOne({
       where: { token },
       relations: ['user'],
@@ -44,6 +67,14 @@ export const authMiddleware = async (
       res.status(401).json({ error: 'Session invalid or expired' });
       return;
     }
+
+    // Re-populate Redis for next time
+    const sessionDataForCache = JSON.stringify({
+      userId: session.user.id,
+      username: session.user.username,
+      expiresAt: session.expiresAt.toISOString(),
+    });
+    await redis.set(`session:${token}`, sessionDataForCache, 'EX', SESSION_EXPIRY_SECONDS);
 
     req.user = session.user;
     req.sessionToken = token;

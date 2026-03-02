@@ -12,7 +12,7 @@ import { Session } from '../entities/Session.js';
 import { EmailVerificationToken } from '../entities/EmailVerificationToken.js';
 import { sendVerificationEmail } from '../email.js';
 import { validatePassword, validateUsername, validateEmail } from '../utils/validation.js';
-import { createSession, setSessionCookie, SALT_ROUNDS } from '../utils/session.js';
+import { createSession, deleteSession, setSessionCookie, SALT_ROUNDS } from '../utils/session.js';
 
 const router = Router();
 
@@ -166,7 +166,6 @@ router.post('/login', async (req: Request, res: Response) => {
 
 // POST /api/logout
 router.post('/logout', async (req: Request, res: Response) => {
-  const { sessionRepository } = getRepositories();
   const token = req.cookies.sessionToken || req.body.sessionToken;
 
   if (!token) {
@@ -175,7 +174,7 @@ router.post('/logout', async (req: Request, res: Response) => {
   }
 
   try {
-    await sessionRepository.delete({ token });
+    await deleteSession(token);
     res.clearCookie('sessionToken');
     res.status(200).json({ success: true, message: 'Logged out successfully' });
   } catch (error) {

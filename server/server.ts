@@ -18,6 +18,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { AppDataSource } from './data-source.js';
 import { verifyEmailConfig } from './email.js';
+import { redis } from './redis.js';
 
 // Import routes
 import {
@@ -83,8 +84,11 @@ app.use(cookieParser());
 // ==================== DATABASE & ROUTES ====================
 
 AppDataSource.initialize()
-  .then(() => {
+  .then(async () => {
     console.log('Database connected');
+
+    // Connect Redis
+    await redis.connect();
 
     // Verify email configuration on startup
     verifyEmailConfig();
