@@ -29,6 +29,7 @@ import {
   profileRoutes,
   chatRoutes,
 } from './routes/index.js';
+import { User } from './entities/User.js';
 
 const app = express();
 
@@ -112,6 +113,20 @@ AppDataSource.initialize()
 
     // Chat routes
     app.use('/api', chatRoutes);
+
+    // ==================== TEST-ONLY ROUTES (dev only) ====================
+    if (process.env.NODE_ENV !== 'production') {
+      app.post('/api/test/verify-user', async (req, res) => {
+        try {
+          const { username } = req.body;
+          const userRepo = AppDataSource.getRepository(User);
+          await userRepo.update({ username }, { isVerified: true });
+          res.json({ success: true });
+        } catch {
+          res.status(500).json({ error: 'Failed to verify user' });
+        }
+      });
+    }
 
     // ==================== START SERVER ====================
 
